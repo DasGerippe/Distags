@@ -1,12 +1,13 @@
-@using Distags.Api.Contracts.Users
-@using Distags.WebApp.DistagsApi
+@using Distags.WebApp.Services
 
-@inject DistagsApiClient DistagsApi
+@implements IDisposable
 
-@if (!IsInitialized)
+@inject CurrentUserService CurrentUserService
+
+@if (!CurrentUserService.IsInitialized)
     return;
 
-<CascadingValue Value="User">
+<CascadingValue Value="CurrentUserService.User">
     @ChildContent
 </CascadingValue>
 
@@ -15,20 +16,20 @@
     [Parameter]
     public RenderFragment? ChildContent { get; set; }
 
-    [PersistentState]
-    public bool IsInitialized { get; set; }
-
-    [PersistentState]
-    public UserResponse? User { get; set; }
-
     protected override async Task OnInitializedAsync()
     {
-        if (IsInitialized)
-            return;
+        CurrentUserService.UserChanged += CurrentUserServiceOnUserChanged;
+        await CurrentUserService.EnsureInitializedAsync();
+    }
 
-        ApiResult<UserResponse> apiResult = await DistagsApi.GetMeAsync();
-        User = apiResult.Value;
-        IsInitialized = true;
+    private void CurrentUserServiceOnUserChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        CurrentUserService.UserChanged -= CurrentUserServiceOnUserChanged;
     }
 
 }

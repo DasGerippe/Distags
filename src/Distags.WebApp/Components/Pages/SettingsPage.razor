@@ -3,8 +3,10 @@
 @using Distags.Api.Contracts.Guidelines
 @using Distags.Api.Contracts.Users
 @using Distags.WebApp.DistagsApi
+@using Distags.WebApp.Services
 
 @inject DistagsApiClient DistagsApi
+@inject CurrentUserService CurrentUserService
 
 <PageTitle>@Resource.PageTitle_Settings</PageTitle>
 
@@ -24,7 +26,7 @@
                 <p>@guideline.Text</p>
             }
 
-            @if (!_AcceptsGuidelines)
+            @if (!User.AcceptsGuidelines)
             {
                 <button class="btn btn-success" disabled="@(_Guidelines == null)" @onclick="AcceptContributionGuidelinesAsync">
                     @Resource.Setting_ContributionGuidelines_Accept
@@ -44,7 +46,7 @@
     <div class="mb-4">
         <h2 class="mb-2">Contribution Settings</h2>
         <div class="form-check form-switch">
-            <input type="checkbox" role="switch" id="anonymousCheckbox" class="form-check-input" checked="@_IsAnonymous"
+            <input type="checkbox" role="switch" id="anonymousCheckbox" class="form-check-input" checked="@User.IsAnonymous"
                    @onchange="OnAnonymousChangedAsync"/>
             <div>
                 <label for="anonymousCheckbox" class="form-check-label fw-bold">@Resource.Setting_Anonymous_Title</label>
@@ -58,9 +60,6 @@
 </div>
 
 @code {
-
-    private bool _AcceptsGuidelines;
-    private bool _IsAnonymous;
 
     private GuidelinesResponse? _Guidelines;
 
@@ -76,18 +75,10 @@
         _Guidelines = apiResult.Value;
     }
 
-    protected override void OnParametersSet()
-    {
-        _AcceptsGuidelines = User?.AcceptsGuidelines == true;
-        _IsAnonymous = User?.IsAnonymous == true;
-    }
-
     private async Task AcceptContributionGuidelinesAsync()
     {
         PatchUserSettingsRequest request = new PatchUserSettingsRequest { AcceptsGuidelines = true };
-        ApiResult apiResult = await DistagsApi.PatchUserSettingsAsync(request);
-        if (apiResult.IsSuccess)
-            _AcceptsGuidelines = true;
+        await CurrentUserService.PatchSettingsAsync(request);
     }
 
     private async Task OnAnonymousChangedAsync(ChangeEventArgs args)
@@ -96,9 +87,7 @@
             return;
 
         PatchUserSettingsRequest request = new PatchUserSettingsRequest { IsAnonymous = isAnonymous };
-        ApiResult apiResult = await DistagsApi.PatchUserSettingsAsync(request);
-        if (apiResult.IsSuccess)
-            _IsAnonymous = isAnonymous;
+        await CurrentUserService.PatchSettingsAsync(request);
     }
 
 }
