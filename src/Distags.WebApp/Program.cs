@@ -4,6 +4,7 @@ using Distags.WebApp.DistagsApi;
 using Distags.WebApp.Security;
 using Distags.WebApp.Services;
 using Microsoft.AspNetCore.Components.Server.Circuits;
+using Microsoft.AspNetCore.Components.Web;
 using Serilog;
 using SerilogUtils;
 
@@ -29,7 +30,8 @@ public class Program
                 .ConfigureSinks<Program>(writeToFile: builder.Environment.IsDevelopment(), OutputTemplates.Web));
 
             builder.Services.AddRazorComponents()
-                .AddInteractiveServerComponents();
+                .AddInteractiveServerComponents()
+                .RegisterPersistentService<CurrentUserService>(RenderMode.InteractiveServer);
 
             builder.Services.AddHttpClient<DistagsApiClient>();
 
@@ -43,6 +45,8 @@ public class Program
             builder.Services.AddScoped<CircuitHandler, CircuitSessionTokenInitializer>();
             builder.Services.AddScoped<ISessionTokenProvider, SessionTokenProvider>();
             builder.Services.AddScoped<IDialogService, DialogService>();
+
+            builder.Services.AddScoped<CurrentUserService>();
 
             builder.Services.AddScoped<TagProvider>();
             builder.Services.AddScoped<LogicGroupProvider>();
