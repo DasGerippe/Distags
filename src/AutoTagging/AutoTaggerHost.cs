@@ -1,9 +1,12 @@
 using AppHostUtils;
 using AutoTagging.Abstractions;
 using Distags.Core;
+using Distags.Core.Events;
 using Distags.Persistence;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace AutoTagging;
@@ -12,13 +15,15 @@ public class AutoTaggerHost : IAsyncDisposable
 {
     private readonly IConfiguration _Configuration;
     private readonly ILoggerFactory _LoggerFactory;
+    private readonly AppEventQueue _AppEventQueue;
 
     private readonly Dictionary<Type, ServiceProvider> _AutoTaggerServiceProviders = [];
 
-    public AutoTaggerHost(IConfiguration configuration, ILoggerFactory loggerFactory)
+    public AutoTaggerHost(IConfiguration configuration, ILoggerFactory loggerFactory, AppEventQueue appEventQueue)
     {
         _Configuration = configuration;
         _LoggerFactory = loggerFactory;
+        _AppEventQueue = appEventQueue;
     }
 
     public async Task ExecuteAsync(IAutoTagger autoTagger, CancellationToken cancellationToken = default)
@@ -42,6 +47,9 @@ public class AutoTaggerHost : IAsyncDisposable
         services.AddSingleton<IConfiguration>(_Configuration.GetSection($"{nameof(AutoTagging)}:{autoTagger.Name}"));
         services.AddDistagsCore();
         services.AddDistagsPersistence(_Configuration.GetRequiredConnectionString("DistagsDatabase"));
+
+        services.Replace(ServiceDescriptor.Singleton(_AppEventQueue));
+        services.RemoveAll<IHostedService>();
 
         autoTagger.ConfigureServices(services);
 
