@@ -6,6 +6,8 @@ public abstract class LevelDto
 
     public abstract LevelType Type { get; }
 
+    public abstract LevelIdentifierDto Identifier { get; }
+
     public string Name { get; set; } = string.Empty;
 
     public DateTimeOffset RecordCreatedOn { get; set; }

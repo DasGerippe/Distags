@@ -120,7 +120,7 @@ public class DistagsApiClient : IDisposable
 
     private string GetLevelTagUri(LevelResponse level, string tagName)
     {
-        return $"levels/{level.Key}/tags/{tagName}";
+        return $"levels/{level.Identifier}/tags/{tagName}";
     }
 
     public string GetSteamLoginEndpoint(string? returnUrl = null)

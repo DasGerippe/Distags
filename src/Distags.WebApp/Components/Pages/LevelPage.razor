@@ -149,15 +149,15 @@
             else if (WorkshopId != null && WorkshopId != (Level as WorkshopLevelResponse)?.WorkshopId)
                 SetValuesFromApiResponse(await DistagsApi.GetWorkshopLevelAsync(WorkshopId.Value));
 
-            bool switchGroup = RendererInfo.IsInteractive && _CurrentLevelHubGroupName != Level?.Key;
+            bool switchGroup = RendererInfo.IsInteractive && _CurrentLevelHubGroupName != Level?.Identifier;
 
             if (switchGroup && _CurrentLevelHubGroupName != null)
                 await LeaveLevelHubGroup(_CurrentLevelHubGroupName);
 
             InitializeTagStates();
 
-            if (switchGroup && Level?.Key != null)
-                await JoinLevelHubGroup(Level.Key);
+            if (switchGroup && Level?.Identifier != null)
+                await JoinLevelHubGroup(Level.Identifier);
         }
         finally
         {
@@ -210,7 +210,7 @@
 
     private Task LevelHubConnectionOnReconnected(string? newConnectionId)
     {
-        return Level != null ? JoinLevelHubGroup(Level.Key) : Task.CompletedTask;
+        return Level != null ? JoinLevelHubGroup(Level.Identifier) : Task.CompletedTask;
     }
 
     private async Task JoinLevelHubGroup(string groupName)

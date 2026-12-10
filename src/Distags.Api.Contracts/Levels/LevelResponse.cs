@@ -12,7 +12,7 @@ public abstract class LevelResponse
 
     public string Name { get; init; } = string.Empty;
 
-    public string Key { get; init; } = string.Empty;
+    public string Identifier { get; init; } = string.Empty;
 
     public List<string>? Tags { get; init; }
 }
