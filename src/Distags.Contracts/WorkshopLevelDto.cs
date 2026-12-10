@@ -4,6 +4,8 @@ public class WorkshopLevelDto : LevelDto
 {
     public override LevelType Type => LevelType.Workshop;
 
+    public override LevelIdentifierDto Identifier => new WorkshopLevelIdentifierDto(WorkshopId);
+
     public long WorkshopId { get; set; }
 
     public long CreatorId { get; set; }

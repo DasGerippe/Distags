@@ -144,20 +144,19 @@
         _IsLoading = true;
         try
         {
-            if (OfficialSlug != null && OfficialSlug != (Level as OfficialLevelResponse)?.Slug)
-                SetValuesFromApiResponse(await DistagsApi.GetOfficialLevelAsync(OfficialSlug));
-            else if (WorkshopId != null && WorkshopId != (Level as WorkshopLevelResponse)?.WorkshopId)
-                SetValuesFromApiResponse(await DistagsApi.GetWorkshopLevelAsync(WorkshopId.Value));
+            string? levelIdentifier = GetLevelIdentifier();
+            if (levelIdentifier != null && levelIdentifier != Level?.Identifier)
+                SetValuesFromApiResponse(await DistagsApi.GetLevelAsync(levelIdentifier));
 
-            bool switchGroup = RendererInfo.IsInteractive && _CurrentLevelHubGroupName != Level?.Key;
+            bool switchGroup = RendererInfo.IsInteractive && _CurrentLevelHubGroupName != Level?.Identifier;
 
             if (switchGroup && _CurrentLevelHubGroupName != null)
                 await LeaveLevelHubGroup(_CurrentLevelHubGroupName);
 
             InitializeTagStates();
 
-            if (switchGroup && Level?.Key != null)
-                await JoinLevelHubGroup(Level.Key);
+            if (switchGroup && Level?.Identifier != null)
+                await JoinLevelHubGroup(Level.Identifier);
         }
         finally
         {
@@ -165,8 +164,18 @@
         }
     }
 
-    private void SetValuesFromApiResponse<TLevel>(ApiResult<TLevel> apiResult)
-        where TLevel : LevelResponse
+    private string? GetLevelIdentifier()
+    {
+        if (OfficialSlug != null)
+            return $"official/{OfficialSlug}";
+
+        if (WorkshopId != null)
+            return $"workshop/{WorkshopId.Value}";
+
+        return null;
+    }
+
+    private void SetValuesFromApiResponse(ApiResult<LevelResponse> apiResult)
     {
         Level = apiResult.Value;
         ProblemDetails = apiResult.ProblemDetails;
@@ -210,7 +219,7 @@
 
     private Task LevelHubConnectionOnReconnected(string? newConnectionId)
     {
-        return Level != null ? JoinLevelHubGroup(Level.Key) : Task.CompletedTask;
+        return Level != null ? JoinLevelHubGroup(Level.Identifier) : Task.CompletedTask;
     }
 
     private async Task JoinLevelHubGroup(string groupName)

@@ -19,13 +19,19 @@ public class ContributionsController : ControllerBase
         [FromQuery] GetContributionsRequest request,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
+        LevelIdentifierDto? levelIdentifier = null;
+        if (request.LevelIdentifier != null && !LevelIdentifierDto.TryParse(request.LevelIdentifier, out levelIdentifier))
+        {
+            ModelState.AddModelError(nameof(request.LevelIdentifier), $"'{request.LevelIdentifier}' is not a valid level identifier.");
+            return ValidationProblem(ModelState);
+        }
+
         ContributionsQuery query = new ContributionsQuery
         {
             IgnoreAnonymity = User.IsInRole(UserRoles.Moderator),
             UserSteamId = request.UserSteamId,
             AutoTaggerGuid = request.AutoTaggerGuid,
-            LevelSlug = request.LevelSlug,
-            LevelWorkshopId = request.LevelWorkshopId,
+            LevelIdentifier = levelIdentifier,
             TagName = request.TagName,
             ContributedAfter = request.ContributedAfter,
             ContributedBefore = request.ContributedBefore,

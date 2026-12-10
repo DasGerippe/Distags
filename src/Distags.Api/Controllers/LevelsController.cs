@@ -1,3 +1,4 @@
+using Distags.Api.Binding;
 using Distags.Api.Contracts.Levels;
 using Distags.Api.Mapping;
 using Distags.Api.Security;
@@ -6,8 +7,7 @@ using Distags.Core;
 using Distags.Core.Commands.ChangeLevelTag;
 using Distags.Core.Exceptions;
 using Distags.Core.Queries.BrowseLevels;
-using Distags.Core.Queries.OfficialLevelBySlug;
-using Distags.Core.Queries.WorkshopLevelById;
+using Distags.Core.Queries.LevelByIdentifier;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -30,94 +30,54 @@ public class LevelsController : ControllerBase
         return Ok(levelsPageResponse);
     }
 
-    [HttpGet("official/{levelSlug}")]
+    [HttpGet(LevelIdentifierModelBinder.RouteTemplate)]
     [AllowAnonymous]
-    public async Task<ActionResult<OfficialLevelResponse>> GetOfficialLevel(
-        string levelSlug,
+    public async Task<ActionResult<LevelResponse>> GetLevel(
+        [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
         try
         {
-            OfficialLevelBySlugQuery query = new OfficialLevelBySlugQuery { Slug = levelSlug };
-            OfficialLevelDto levelDto = await requestDispatcher.DispatchAsync(query);
-            OfficialLevelResponse levelResponse = LevelDetailMapper.Map(levelDto);
-            return Ok(levelResponse);
+            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
+            LevelDto levelDto = await requestDispatcher.DispatchAsync(query);
+            return LevelDetailMapper.Map(levelDto);
         }
         catch (UnknownLevelException)
         {
-            return DistagsProblemResults.OfficialLevelNotFound(levelSlug);
+            return DistagsProblemResults.LevelNotFound(levelIdentifier);
         }
     }
 
-    [HttpGet("workshop/{levelWorkshopId:long}")]
+    [HttpGet(LevelIdentifierModelBinder.RouteTemplate + "/tags")]
     [AllowAnonymous]
-    public async Task<ActionResult<WorkshopLevelResponse>> GetWorkshopLevel(
-        long levelWorkshopId,
+    public async Task<ActionResult<IEnumerable<string>>> GetLevelTags(
+        [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
         try
         {
-            WorkshopLevelByIdQuery query = new WorkshopLevelByIdQuery { WorkshopId = levelWorkshopId };
-            WorkshopLevelDto levelDto = await requestDispatcher.DispatchAsync(query);
-            WorkshopLevelResponse levelResponse = LevelDetailMapper.Map(levelDto);
-            return Ok(levelResponse);
+            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
+            LevelDto levelDto = await requestDispatcher.DispatchAsync(query);
+            return levelDto.Tags;
         }
         catch (UnknownLevelException)
         {
-            return DistagsProblemResults.WorkshopLevelNotFound(levelWorkshopId);
+            return DistagsProblemResults.LevelNotFound(levelIdentifier);
         }
     }
 
-    [HttpGet("official/{levelSlug}/tags")]
-    [AllowAnonymous]
-    public async Task<ActionResult<IEnumerable<string>>> GetOfficialLevelTags(
-        string levelSlug,
-        [FromServices] IRequestDispatcher requestDispatcher)
-    {
-        try
-        {
-            OfficialLevelBySlugQuery query = new OfficialLevelBySlugQuery { Slug = levelSlug };
-            OfficialLevelDto level = await requestDispatcher.DispatchAsync(query);
-            List<string> tags = level.Tags;
-            return Ok(tags);
-        }
-        catch (UnknownLevelException)
-        {
-            return DistagsProblemResults.OfficialLevelNotFound(levelSlug);
-        }
-    }
-
-    [HttpGet("workshop/{levelWorkshopId:long}/tags")]
-    [AllowAnonymous]
-    public async Task<ActionResult<IEnumerable<string>>> GetWorkshopLevelTags(
-        long levelWorkshopId,
-        [FromServices] IRequestDispatcher requestDispatcher)
-    {
-        try
-        {
-            WorkshopLevelByIdQuery query = new WorkshopLevelByIdQuery { WorkshopId = levelWorkshopId };
-            WorkshopLevelDto level = await requestDispatcher.DispatchAsync(query);
-            List<string> tags = level.Tags;
-            return Ok(tags);
-        }
-        catch (UnknownLevelException)
-        {
-            return DistagsProblemResults.WorkshopLevelNotFound(levelWorkshopId);
-        }
-    }
-
-    [HttpPut("official/{levelSlug}/tags/{tagName}")]
+    [HttpPut(LevelIdentifierModelBinder.RouteTemplate + "/tags/{tagName}")]
     [Authorize(Roles = Constants.Roles.Contributor)]
-    public async Task<IActionResult> PutOfficialLevelTag(
-        string levelSlug,
+    public async Task<IActionResult> PutLevelTag(
+        [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         string tagName,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
         try
         {
-            ChangeOfficialLevelTagCommand command = new ChangeOfficialLevelTagCommand
+            ChangeLevelTagCommand command = new ChangeLevelTagCommand
             {
-                LevelSlug = levelSlug,
+                LevelIdentifier = levelIdentifier,
                 TagName = tagName,
                 UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
                 Action = TagChangeAction.Add,
@@ -135,7 +95,7 @@ public class LevelsController : ControllerBase
         }
         catch (UnknownLevelException)
         {
-            return DistagsProblemResults.OfficialLevelNotFound(levelSlug);
+            return DistagsProblemResults.LevelNotFound(levelIdentifier);
         }
         catch (UnknownTagException)
         {
@@ -143,63 +103,22 @@ public class LevelsController : ControllerBase
         }
         catch (LevelTagExistsException)
         {
-            return DistagsProblemResults.OfficialLevelTagConflict(levelSlug, tagName);
+            return DistagsProblemResults.LevelTagConflict(levelIdentifier, tagName);
         }
     }
 
-    [HttpPut("workshop/{levelWorkshopId:long}/tags/{tagName}")]
+    [HttpDelete(LevelIdentifierModelBinder.RouteTemplate + "/tags/{tagName}")]
     [Authorize(Roles = Constants.Roles.Contributor)]
-    public async Task<IActionResult> PutWorkshopLevelTag(
-        long levelWorkshopId,
+    public async Task<IActionResult> DeleteLevelTag(
+        [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         string tagName,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
         try
         {
-            ChangeWorkshopLevelTagCommand command = new ChangeWorkshopLevelTagCommand
+            ChangeLevelTagCommand command = new ChangeLevelTagCommand
             {
-                LevelWorkshopId = levelWorkshopId,
-                TagName = tagName,
-                UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
-                Action = TagChangeAction.Add,
-            };
-            await requestDispatcher.DispatchAsync(command);
-            return Created();
-        }
-        catch (MaintenanceActiveException)
-        {
-            return DistagsProblemResults.MaintenanceActive();
-        }
-        catch (CannotChangeAutoTagException)
-        {
-            return DistagsProblemResults.ForbiddenChangeAutoTag(tagName);
-        }
-        catch (UnknownLevelException)
-        {
-            return DistagsProblemResults.WorkshopLevelNotFound(levelWorkshopId);
-        }
-        catch (UnknownTagException)
-        {
-            return DistagsProblemResults.TagNotFound(tagName);
-        }
-        catch (LevelTagExistsException)
-        {
-            return DistagsProblemResults.WorkshopLevelTagConflict(levelWorkshopId, tagName);
-        }
-    }
-
-    [HttpDelete("official/{levelSlug}/tags/{tagName}")]
-    [Authorize(Roles = Constants.Roles.Contributor)]
-    public async Task<IActionResult> DeleteOfficialLevelTag(
-        string levelSlug,
-        string tagName,
-        [FromServices] IRequestDispatcher requestDispatcher)
-    {
-        try
-        {
-            ChangeOfficialLevelTagCommand command = new ChangeOfficialLevelTagCommand
-            {
-                LevelSlug = levelSlug,
+                LevelIdentifier = levelIdentifier,
                 TagName = tagName,
                 UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
                 Action = TagChangeAction.Remove,
@@ -217,7 +136,7 @@ public class LevelsController : ControllerBase
         }
         catch (UnknownLevelException)
         {
-            return DistagsProblemResults.OfficialLevelNotFound(levelSlug);
+            return DistagsProblemResults.LevelNotFound(levelIdentifier);
         }
         catch (UnknownTagException)
         {
@@ -225,52 +144,7 @@ public class LevelsController : ControllerBase
         }
         catch (LevelTagNotFoundException)
         {
-            return DistagsProblemResults.OfficialLevelTagNotFound(levelSlug, tagName);
-        }
-        catch (CannotRemoveFallbackTagException)
-        {
-            return DistagsProblemResults.BadRequestRemoveFallbackTag(tagName);
-        }
-    }
-
-    [HttpDelete("workshop/{levelWorkshopId:long}/tags/{tagName}")]
-    [Authorize(Roles = Constants.Roles.Contributor)]
-    public async Task<IActionResult> DeleteWorkshopLevelTag(
-        long levelWorkshopId,
-        string tagName,
-        [FromServices] IRequestDispatcher requestDispatcher)
-    {
-        try
-        {
-            ChangeWorkshopLevelTagCommand command = new ChangeWorkshopLevelTagCommand
-            {
-                LevelWorkshopId = levelWorkshopId,
-                TagName = tagName,
-                UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
-                Action = TagChangeAction.Remove,
-            };
-            await requestDispatcher.DispatchAsync(command);
-            return NoContent();
-        }
-        catch (MaintenanceActiveException)
-        {
-            return DistagsProblemResults.MaintenanceActive();
-        }
-        catch (CannotChangeAutoTagException)
-        {
-            return DistagsProblemResults.ForbiddenChangeAutoTag(tagName);
-        }
-        catch (UnknownLevelException)
-        {
-            return DistagsProblemResults.WorkshopLevelNotFound(levelWorkshopId);
-        }
-        catch (UnknownTagException)
-        {
-            return DistagsProblemResults.TagNotFound(tagName);
-        }
-        catch (LevelTagNotFoundException)
-        {
-            return DistagsProblemResults.WorkshopLevelTagNotFound(levelWorkshopId, tagName);
+            return DistagsProblemResults.LevelTagNotFound(levelIdentifier, tagName);
         }
         catch (CannotRemoveFallbackTagException)
         {

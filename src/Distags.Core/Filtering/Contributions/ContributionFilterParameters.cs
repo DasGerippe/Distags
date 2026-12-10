@@ -1,3 +1,5 @@
+using Distags.Contracts;
+
 namespace Distags.Core.Filtering.Contributions;
 
 public class ContributionFilterParameters
@@ -6,9 +8,7 @@ public class ContributionFilterParameters
 
     public Guid? AutoTaggerGuid { get; set; }
 
-    public string? LevelSlug { get; set; }
-
-    public long? LevelWorkshopId { get; set; }
+    public LevelIdentifierDto? LevelIdentifier { get; set; }
 
     public string? TagName { get; set; }
 

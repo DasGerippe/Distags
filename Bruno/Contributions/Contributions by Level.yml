@@ -5,10 +5,10 @@ info:
 
 http:
   method: GET
-  url: "{{url}}/contributions?levelId=3698746214"
+  url: "{{url}}/contributions?levelIdentifier=workshop/3698746214"
   params:
-    - name: levelId
-      value: "3698746214"
+    - name: levelIdentifier
+      value: workshop/3698746214
       type: query
   auth: inherit
 

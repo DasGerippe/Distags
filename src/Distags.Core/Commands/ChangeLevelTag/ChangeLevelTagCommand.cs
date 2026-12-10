@@ -2,8 +2,10 @@ using Distags.Contracts;
 
 namespace Distags.Core.Commands.ChangeLevelTag;
 
-public abstract class ChangeLevelTagCommand : ICommand
+public class ChangeLevelTagCommand : ICommand
 {
+    public required LevelIdentifierDto LevelIdentifier { get; set; }
+
     public string TagName { get; set; } = string.Empty;
 
     public TagChangeAction Action { get; set; }

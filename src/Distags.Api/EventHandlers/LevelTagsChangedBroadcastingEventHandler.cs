@@ -17,7 +17,7 @@ public class LevelTagsChangedBroadcastingEventHandler : IAppEventHandler<LevelTa
 
     public async Task HandleAsync(LevelTagsChangedEvent appEvent)
     {
-        string levelGroupName = LevelKeyGenerator.GetKey(appEvent.Level);
+        string levelGroupName = appEvent.Level.Identifier.ToString();
         List<TagChangeResponse> changes = TagChangeMapper.Map(appEvent.Changes);
         await _LevelHub.Clients.Group(levelGroupName).TagsChanged(changes);
     }

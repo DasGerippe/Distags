@@ -9,8 +9,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.ChangeLevelTag;
 
-public abstract class ChangeLevelTagCommandHandler
+public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagCommand>
 {
+    private readonly DistagsDbContext _DbContext;
     private readonly MaintenanceManager _MaintenanceManager;
     private readonly ISequentialLevelActionExecutor _SequentialLevelActionExecutor;
     private readonly LevelTagAdder _LevelTagAdder;
@@ -18,9 +19,7 @@ public abstract class ChangeLevelTagCommandHandler
     private readonly ContributionManager _ContributionManager;
     private readonly AppEventQueue _AppEventQueue;
 
-    protected DistagsDbContext DbContext { get; }
-
-    protected ChangeLevelTagCommandHandler(
+    public ChangeLevelTagCommandHandler(
         DistagsDbContext dbContext,
         MaintenanceManager maintenanceManager,
         ISequentialLevelActionExecutor sequentialLevelActionExecutor,
@@ -29,7 +28,7 @@ public abstract class ChangeLevelTagCommandHandler
         ContributionManager contributionManager,
         AppEventQueue appEventQueue)
     {
-        DbContext = dbContext;
+        _DbContext = dbContext;
         _MaintenanceManager = maintenanceManager;
         _SequentialLevelActionExecutor = sequentialLevelActionExecutor;
         _LevelTagAdder = levelTagAdder;
@@ -38,26 +37,59 @@ public abstract class ChangeLevelTagCommandHandler
         _AppEventQueue = appEventQueue;
     }
 
-    protected async Task HandleAsync(long levelId, string tagName, TagChangeAction action, long? userSteamId, Guid? autoTaggerGuid)
+    public async Task HandleAsync(ChangeLevelTagCommand command)
     {
-        Tag tag = await GetTagAsync(tagName).ConfigureAwait(false);
-        User? user = await GetUserAsync(userSteamId).ConfigureAwait(false);
-        AutoTagger? autoTagger = await GetAutoTaggerAsync(autoTaggerGuid).ConfigureAwait(false);
+        long levelId = await GetLevelIdAsync(command.LevelIdentifier).ConfigureAwait(false);
+        Tag tag = await GetTagAsync(command.TagName).ConfigureAwait(false);
+        User? user = await GetUserAsync(command.UserSteamId).ConfigureAwait(false);
+        AutoTagger? autoTagger = await GetAutoTaggerAsync(command.AutoTaggerGuid).ConfigureAwait(false);
 
         await EnsureTagChangeAllowedAsync(user, autoTagger, tag).ConfigureAwait(false);
 
         Contribution contribution = await _SequentialLevelActionExecutor
             .ExecuteSequentialForLevelAsync(
                 levelId,
-                () => ChangeLevelTagAsync(levelId, tag, action, user, autoTagger))
+                () => ChangeLevelTagAsync(levelId, tag, command.Action, user, autoTagger))
             .ConfigureAwait(false);
 
         EnqueueEvents(contribution);
     }
 
+    private Task<long> GetLevelIdAsync(LevelIdentifierDto levelIdentifier)
+    {
+        return levelIdentifier switch
+        {
+            OfficialLevelIdentifierDto official => GetOfficialLevelIdAsync(official.Slug),
+            WorkshopLevelIdentifierDto workshop => GetWorkshopLevelIdAsync(workshop.WorkshopId),
+            _ => throw new ArgumentOutOfRangeException(nameof(levelIdentifier)),
+        };
+    }
+
+    private async Task<long> GetOfficialLevelIdAsync(string slug)
+    {
+        long? levelId = await _DbContext.Set<OfficialLevel>()
+            .Where(level => level.Slug == slug)
+            .Select(level => (long?)level.Id)
+            .FirstOrDefaultAsync()
+            .ConfigureAwait(false);
+
+        return levelId ?? throw new UnknownLevelException();
+    }
+
+    private async Task<long> GetWorkshopLevelIdAsync(long workshopId)
+    {
+        long? levelId = await _DbContext.Set<WorkshopLevel>()
+            .Where(level => level.WorkshopId == workshopId)
+            .Select(level => (long?)level.Id)
+            .FirstOrDefaultAsync()
+            .ConfigureAwait(false);
+
+        return levelId ?? throw new UnknownLevelException();
+    }
+
     private async Task<Level> GetLevelAsync(long levelId)
     {
-        Level? level = await DbContext.Set<Level>()
+        Level? level = await _DbContext.Set<Level>()
             .Include(level => ((WorkshopLevel)level).Creator)
             .Include(level => level.Tags)
             .Where(level => level.Id == levelId)
@@ -68,7 +100,7 @@ public abstract class ChangeLevelTagCommandHandler
 
     private async Task<Tag> GetTagAsync(string tagName)
     {
-        Tag? tag = await DbContext.Set<Tag>()
+        Tag? tag = await _DbContext.Set<Tag>()
             .Include(tag => tag.LogicGroup!.Tags)
             .FirstOrDefaultAsync(tag => tag.Name == tagName)
             .ConfigureAwait(false);
@@ -80,7 +112,7 @@ public abstract class ChangeLevelTagCommandHandler
         if (userSteamId == null)
             return null;
 
-        User? user = await DbContext.Set<User>()
+        User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == userSteamId)
             .FirstOrDefaultAsync()
             .ConfigureAwait(false);
@@ -93,7 +125,7 @@ public abstract class ChangeLevelTagCommandHandler
         if (autoTaggerGuid == null)
             return null;
 
-        AutoTagger? autoTagger = await DbContext.Set<AutoTagger>()
+        AutoTagger? autoTagger = await _DbContext.Set<AutoTagger>()
             .Where(autoTagger => autoTagger.Guid == autoTaggerGuid)
             .FirstOrDefaultAsync()
             .ConfigureAwait(false);
@@ -150,8 +182,8 @@ public abstract class ChangeLevelTagCommandHandler
         Contribution contribution =
             _ContributionManager.CreateContribution(level, tag, user, autoTagger, action, changeResult.Value);
 
-        DbContext.Add(contribution);
-        await DbContext.SaveChangesAsync().ConfigureAwait(false);
+        _DbContext.Add(contribution);
+        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
 
         return contribution;
     }

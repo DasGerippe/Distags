@@ -54,8 +54,7 @@ public class ContributionsQueryHandler : IQueryHandler<ContributionsQuery, Contr
         {
             UserSteamId = query.UserSteamId,
             AutoTaggerGuid = query.AutoTaggerGuid,
-            LevelSlug = query.LevelSlug,
-            LevelWorkshopId = query.LevelWorkshopId,
+            LevelIdentifier = query.LevelIdentifier,
             TagName = query.TagName,
             ContributedAfter = query.ContributedAfter,
             ContributedBefore = query.ContributedBefore,

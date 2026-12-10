@@ -9,6 +9,7 @@ public static partial class ContributionProjector
 {
     public static partial IQueryable<ContributionDto> SelectDto(this IQueryable<Contribution> contributions);
 
+    [MapperIgnoreTarget(nameof(LevelDto.Identifier))]
     [MapDerivedType<OfficialLevel, OfficialLevelDto>]
     [MapDerivedType<WorkshopLevel, WorkshopLevelDto>]
     private static partial LevelDto ProjectLevel(Level level);

@@ -113,9 +113,9 @@ public class CollectionTaggingStrategy : ITaggingStrategy
 
         foreach (string untaggedLevelWorkshopId in untaggedLevelWorkshopIds)
         {
-            ChangeWorkshopLevelTagCommand command = new ChangeWorkshopLevelTagCommand
+            ChangeLevelTagCommand command = new ChangeLevelTagCommand
             {
-                LevelWorkshopId = long.Parse(untaggedLevelWorkshopId),
+                LevelIdentifier = new WorkshopLevelIdentifierDto(long.Parse(untaggedLevelWorkshopId)),
                 TagName = eventCollection.EventTagName,
                 Action = TagChangeAction.Add,
                 AutoTaggerGuid = _AutoTaggerInfo.Guid,

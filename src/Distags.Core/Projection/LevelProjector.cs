@@ -13,9 +13,16 @@ public static partial class LevelProjector
 
     public static partial IQueryable<WorkshopLevelDto> SelectDto(this IQueryable<WorkshopLevel> workshopLevels);
 
+    [MapperIgnoreTarget(nameof(LevelDto.Identifier))]
     [MapDerivedType<OfficialLevel, OfficialLevelDto>]
     [MapDerivedType<WorkshopLevel, WorkshopLevelDto>]
     private static partial LevelDto ProjectLevel(Level level);
+
+    [MapperIgnoreTarget(nameof(LevelDto.Identifier))]
+    private static partial OfficialLevelDto ProjectOfficialLevel(OfficialLevel level);
+
+    [MapperIgnoreTarget(nameof(LevelDto.Identifier))]
+    private static partial WorkshopLevelDto ProjectWorkshopLevel(WorkshopLevel level);
 
     private static string ProjectTag(Tag tag) => tag.Name;
 }

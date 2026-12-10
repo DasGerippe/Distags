@@ -133,7 +133,7 @@
     {
         await InvokeAsync(() =>
         {
-            if ((_LevelFilter != null && _LevelFilter.Key != contribution.Level.Key) ||
+            if ((_LevelFilter != null && _LevelFilter.Identifier != contribution.Level.Identifier) ||
                 (_UserFilter != null && _UserFilter.SteamId != contribution.User?.SteamId))
                 return;
 
@@ -159,8 +159,7 @@
         {
             Limit = batchSize,
             ContributedBefore = contributedBeforeFilter,
-            LevelSlug = (_LevelFilter as OfficialLevelResponse)?.Slug,
-            LevelWorkshopId = (_LevelFilter as WorkshopLevelResponse)?.WorkshopId,
+            LevelIdentifier = _LevelFilter?.Identifier,
             UserSteamId = _UserFilter?.SteamId,
         };
         ApiResult<ContributionsPageResponse> apiResult = await DistagsApi.GetContributionsAsync(request);
@@ -178,7 +177,7 @@
 
     private Task ContributionDisplayOnLevelFilterClicked(LevelResponse level)
     {
-        _LevelFilter = _LevelFilter?.Key != level.Key ? level : null;
+        _LevelFilter = _LevelFilter?.Identifier != level.Identifier ? level : null;
         return ResetContributions();
     }
 

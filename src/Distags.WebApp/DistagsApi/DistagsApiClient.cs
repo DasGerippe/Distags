@@ -92,16 +92,10 @@ public class DistagsApiClient : IDisposable
             .ToApiResultAsync<LevelsPageResponse>(cancellationToken);
     }
 
-    public Task<ApiResult<OfficialLevelResponse>> GetOfficialLevelAsync(string levelSlug, CancellationToken cancellationToken = default)
+    public Task<ApiResult<LevelResponse>> GetLevelAsync(string levelIdentifier, CancellationToken cancellationToken = default)
     {
-        return _HttpClient.GetAsync($"levels/official/{levelSlug}", cancellationToken)
-            .ToApiResultAsync<OfficialLevelResponse>(cancellationToken);
-    }
-
-    public Task<ApiResult<WorkshopLevelResponse>> GetWorkshopLevelAsync(long levelWorkshopId, CancellationToken cancellationToken = default)
-    {
-        return _HttpClient.GetAsync($"levels/workshop/{levelWorkshopId}", cancellationToken)
-            .ToApiResultAsync<WorkshopLevelResponse>(cancellationToken);
+        return _HttpClient.GetAsync($"levels/{levelIdentifier}", cancellationToken)
+            .ToApiResultAsync<LevelResponse>(cancellationToken);
     }
 
     public Task<ApiResult> PutLevelTagAsync(LevelResponse level, string tagName, CancellationToken cancellationToken = default)
@@ -120,7 +114,7 @@ public class DistagsApiClient : IDisposable
 
     private string GetLevelTagUri(LevelResponse level, string tagName)
     {
-        return $"levels/{level.Key}/tags/{tagName}";
+        return $"levels/{level.Identifier}/tags/{tagName}";
     }
 
     public string GetSteamLoginEndpoint(string? returnUrl = null)
