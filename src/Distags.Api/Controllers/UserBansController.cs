@@ -5,9 +5,9 @@ using Distags.Contracts;
 using Distags.Core;
 using Distags.Core.Commands.BanSteamId;
 using Distags.Core.Commands.UnbanSteamId;
-using Distags.Core.Exceptions;
 using Distags.Core.Queries.UserBanBySteamId;
 using Distags.Core.Queries.UserBans;
+using Distags.Core.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using static Distags.Contracts.Constants;
@@ -52,34 +52,22 @@ public class UserBansController : ControllerBase
         [FromBody] CreateUserBanRequest userBanDto,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        BanSteamIdCommand command = new BanSteamIdCommand
         {
-            BanSteamIdCommand command = new BanSteamIdCommand
-            {
-                SteamId = userBanDto.SteamId,
-                BannerSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value,
-                Reason = userBanDto.Reason,
-            };
-            await requestDispatcher.DispatchAsync(command);
+            SteamId = userBanDto.SteamId,
+            BannerSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value,
+            Reason = userBanDto.Reason,
+        };
+        BanSteamIdResult result = await requestDispatcher.DispatchAsync(command);
 
-            return CreatedAtAction(nameof(GetUserBan), new { steamId = userBanDto.SteamId }, null);
-        }
-        catch (UnknownUserException)
+        return result switch
         {
-            return Unauthorized();
-        }
-        catch (CannotBanSelfException)
-        {
-            return DistagsProblemResults.ForbiddenBanSelf();
-        }
-        catch (CannotBanOtherUserException)
-        {
-            return DistagsProblemResults.ForbiddenBanOtherUser();
-        }
-        catch (SteamIdAlreadyBannedException)
-        {
-            return DistagsProblemResults.UserBanConflict(userBanDto.SteamId);
-        }
+            Success => CreatedAtAction(nameof(GetUserBan), new { steamId = userBanDto.SteamId }, null),
+            UnknownUserError => Unauthorized(),
+            CannotBanSelfError => DistagsProblemResults.ForbiddenBanSelf(),
+            CannotBanOtherUserError => DistagsProblemResults.ForbiddenBanOtherUser(),
+            SteamIdAlreadyBannedError error => DistagsProblemResults.UserBanConflict(error.SteamId),
+        };
     }
 
     [HttpDelete("{steamId:long}")]
@@ -87,16 +75,13 @@ public class UserBansController : ControllerBase
     public async Task<IActionResult> DeleteUserBan(long steamId,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
-        {
-            UnbanSteamIdCommand command = new UnbanSteamIdCommand { SteamId = steamId };
-            await requestDispatcher.DispatchAsync(command);
+        UnbanSteamIdCommand command = new UnbanSteamIdCommand { SteamId = steamId };
+        UnbanSteamIdResult result = await requestDispatcher.DispatchAsync(command);
 
-            return NoContent();
-        }
-        catch (SteamIdNotBannedException)
+        return result switch
         {
-            return DistagsProblemResults.UserBanNotFound(steamId);
-        }
+            Success => NoContent(),
+            SteamIdNotBannedError error => DistagsProblemResults.UserBanNotFound(error.SteamId),
+        };
     }
 }

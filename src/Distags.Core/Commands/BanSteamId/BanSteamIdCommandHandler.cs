@@ -1,11 +1,11 @@
 using Distags.Contracts;
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.BanSteamId;
 
-public class BanSteamIdCommandHandler : ICommandHandler<BanSteamIdCommand>
+public class BanSteamIdCommandHandler : ICommandHandler<BanSteamIdCommand, BanSteamIdResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -14,25 +14,25 @@ public class BanSteamIdCommandHandler : ICommandHandler<BanSteamIdCommand>
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(BanSteamIdCommand command)
+    public async Task<BanSteamIdResult> HandleAsync(BanSteamIdCommand command)
     {
         if (command.SteamId == command.BannerSteamId)
-            throw new CannotBanSelfException();
+            return new CannotBanSelfError(command.SteamId);
 
         User? banner = await GetUser(command.BannerSteamId).ConfigureAwait(false);
         if (banner == null)
-            throw new UnknownUserException(command.BannerSteamId);
+            return new UnknownUserError(command.BannerSteamId);
 
         User? bannedUser = await GetUser(command.SteamId).ConfigureAwait(false);
 
         if (bannedUser != null && !UserCanBanOtherUser(banner, bannedUser))
-            throw new CannotBanOtherUserException();
+            return new CannotBanOtherUserError(command.BannerSteamId, command.SteamId);
 
         bool isSteamIdBanned = await _DbContext.Set<UserBan>()
             .Where(userBan => userBan.SteamId == command.SteamId)
             .AnyAsync().ConfigureAwait(false);
         if (isSteamIdBanned)
-            throw new SteamIdAlreadyBannedException();
+            return new SteamIdAlreadyBannedError(command.SteamId);
 
         UserBan userBan = new UserBan
         {
@@ -51,6 +51,8 @@ public class BanSteamIdCommandHandler : ICommandHandler<BanSteamIdCommand>
 
         _DbContext.Add(userBan);
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 
     private Task<User?> GetUser(long steamId)
