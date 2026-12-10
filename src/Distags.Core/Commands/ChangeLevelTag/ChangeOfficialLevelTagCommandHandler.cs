@@ -31,9 +31,8 @@ public class ChangeOfficialLevelTagCommandHandler : ChangeLevelTagCommandHandler
     private async Task<long> GetLevelIdAsync(string slug)
     {
         long? levelId = await DbContext.Set<OfficialLevel>()
-            .Include(level => level.Tags)
             .Where(level => level.Slug == slug)
-            .Select(level => level.Id)
+            .Select(level => (long?)level.Id)
             .FirstOrDefaultAsync()
             .ConfigureAwait(false);
 

@@ -31,9 +31,8 @@ public class ChangeWorkshopLevelTagCommandHandler : ChangeLevelTagCommandHandler
     private async Task<long> GetLevelIdAsync(long workshopId)
     {
         long? levelId = await DbContext.Set<WorkshopLevel>()
-            .Include(level => level.Tags)
             .Where(level => level.WorkshopId == workshopId)
-            .Select(level => level.Id)
+            .Select(level => (long?)level.Id)
             .FirstOrDefaultAsync()
             .ConfigureAwait(false);
 
