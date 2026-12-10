@@ -7,6 +7,20 @@ public abstract record LevelIdentifierDto
 {
     public abstract LevelType Type { get; }
 
+    public static bool TryParse(string? identifier, [NotNullWhen(true)] out LevelIdentifierDto? levelIdentifier)
+    {
+        levelIdentifier = null;
+
+        if (string.IsNullOrEmpty(identifier))
+            return false;
+
+        int separatorIndex = identifier.IndexOf('/');
+        if (separatorIndex < 0)
+            return false;
+
+        return TryParse(identifier[..separatorIndex], identifier[(separatorIndex + 1)..], out levelIdentifier);
+    }
+
     public static bool TryParse(string? levelType, string? levelKey, [NotNullWhen(true)] out LevelIdentifierDto? levelIdentifier)
     {
         levelIdentifier = null;

@@ -8,9 +8,7 @@ public class GetContributionsRequest
 
     public Guid? AutoTaggerGuid { get; init; }
 
-    public string? LevelSlug { get; init; }
-
-    public long? LevelWorkshopId { get; init; }
+    public string? LevelIdentifier { get; init; }
 
     public string? TagName { get; init; }
 

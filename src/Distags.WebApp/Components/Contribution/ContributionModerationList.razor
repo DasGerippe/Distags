@@ -159,8 +159,7 @@
         {
             Limit = batchSize,
             ContributedBefore = contributedBeforeFilter,
-            LevelSlug = (_LevelFilter as OfficialLevelResponse)?.Slug,
-            LevelWorkshopId = (_LevelFilter as WorkshopLevelResponse)?.WorkshopId,
+            LevelIdentifier = _LevelFilter?.Identifier,
             UserSteamId = _UserFilter?.SteamId,
         };
         ApiResult<ContributionsPageResponse> apiResult = await DistagsApi.GetContributionsAsync(request);
