@@ -5,11 +5,12 @@ using Distags.Api.Security;
 using Distags.Contracts;
 using Distags.Core;
 using Distags.Core.Commands.ChangeLevelTag;
-using Distags.Core.Exceptions;
 using Distags.Core.Queries.BrowseLevels;
 using Distags.Core.Queries.LevelByIdentifier;
+using Distags.Core.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Diagnostics;
 using System.Security.Claims;
 
 namespace Distags.Api.Controllers;
@@ -36,16 +37,12 @@ public class LevelsController : ControllerBase
         [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
-        {
-            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
-            LevelDto levelDto = await requestDispatcher.DispatchAsync(query);
-            return LevelDetailMapper.Map(levelDto);
-        }
-        catch (UnknownLevelException)
-        {
+        LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
+        LevelDto? levelDto = await requestDispatcher.DispatchAsync(query);
+        if (levelDto == null)
             return DistagsProblemResults.LevelNotFound(levelIdentifier);
-        }
+
+        return LevelDetailMapper.Map(levelDto);
     }
 
     [HttpGet(LevelIdentifierModelBinder.RouteTemplate + "/tags")]
@@ -54,16 +51,12 @@ public class LevelsController : ControllerBase
         [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
-        {
-            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
-            LevelDto levelDto = await requestDispatcher.DispatchAsync(query);
-            return levelDto.Tags;
-        }
-        catch (UnknownLevelException)
-        {
+        LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
+        LevelDto? levelDto = await requestDispatcher.DispatchAsync(query);
+        if (levelDto == null)
             return DistagsProblemResults.LevelNotFound(levelIdentifier);
-        }
+
+        return levelDto.Tags;
     }
 
     [HttpPut(LevelIdentifierModelBinder.RouteTemplate + "/tags/{tagName}")]
@@ -73,38 +66,16 @@ public class LevelsController : ControllerBase
         string tagName,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        ChangeLevelTagCommand command = new ChangeLevelTagCommand
         {
-            ChangeLevelTagCommand command = new ChangeLevelTagCommand
-            {
-                LevelIdentifier = levelIdentifier,
-                TagName = tagName,
-                UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
-                Action = TagChangeAction.Add,
-            };
-            await requestDispatcher.DispatchAsync(command);
-            return Created();
-        }
-        catch (MaintenanceActiveException)
-        {
-            return DistagsProblemResults.MaintenanceActive();
-        }
-        catch (CannotChangeAutoTagException)
-        {
-            return DistagsProblemResults.ForbiddenChangeAutoTag(tagName);
-        }
-        catch (UnknownLevelException)
-        {
-            return DistagsProblemResults.LevelNotFound(levelIdentifier);
-        }
-        catch (UnknownTagException)
-        {
-            return DistagsProblemResults.TagNotFound(tagName);
-        }
-        catch (LevelTagExistsException)
-        {
-            return DistagsProblemResults.LevelTagConflict(levelIdentifier, tagName);
-        }
+            LevelIdentifier = levelIdentifier,
+            TagName = tagName,
+            UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
+            Action = TagChangeAction.Add,
+        };
+        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(command);
+
+        return MapChangeLevelTagResult(result, Created);
     }
 
     [HttpDelete(LevelIdentifierModelBinder.RouteTemplate + "/tags/{tagName}")]
@@ -114,41 +85,34 @@ public class LevelsController : ControllerBase
         string tagName,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        ChangeLevelTagCommand command = new ChangeLevelTagCommand
         {
-            ChangeLevelTagCommand command = new ChangeLevelTagCommand
-            {
-                LevelIdentifier = levelIdentifier,
-                TagName = tagName,
-                UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
-                Action = TagChangeAction.Remove,
-            };
-            await requestDispatcher.DispatchAsync(command);
-            return NoContent();
-        }
-        catch (MaintenanceActiveException)
+            LevelIdentifier = levelIdentifier,
+            TagName = tagName,
+            UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
+            Action = TagChangeAction.Remove,
+        };
+        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(command);
+
+        return MapChangeLevelTagResult(result, NoContent);
+    }
+
+    private IActionResult MapChangeLevelTagResult(ChangeLevelTagResult result, Func<IActionResult> onSuccess)
+    {
+        return result switch
         {
-            return DistagsProblemResults.MaintenanceActive();
-        }
-        catch (CannotChangeAutoTagException)
-        {
-            return DistagsProblemResults.ForbiddenChangeAutoTag(tagName);
-        }
-        catch (UnknownLevelException)
-        {
-            return DistagsProblemResults.LevelNotFound(levelIdentifier);
-        }
-        catch (UnknownTagException)
-        {
-            return DistagsProblemResults.TagNotFound(tagName);
-        }
-        catch (LevelTagNotFoundException)
-        {
-            return DistagsProblemResults.LevelTagNotFound(levelIdentifier, tagName);
-        }
-        catch (CannotRemoveFallbackTagException)
-        {
-            return DistagsProblemResults.BadRequestRemoveFallbackTag(tagName);
-        }
+            Success => onSuccess(),
+            UnknownLevelError error => DistagsProblemResults.LevelNotFound(error.LevelIdentifier),
+            UnknownTagError error => DistagsProblemResults.TagNotFound(error.TagName),
+            UnknownUserError => Unauthorized(),
+            UserBannedError => DistagsProblemResults.ForbiddenUserBanned(),
+            UserNotAllowedError => DistagsProblemResults.ForbiddenGuidelinesNotAccepted(),
+            CannotChangeAutoTagError error => DistagsProblemResults.ForbiddenChangeAutoTag(error.TagName),
+            MaintenanceActiveError => DistagsProblemResults.MaintenanceActive(),
+            LevelTagExistsError error => DistagsProblemResults.LevelTagConflict(error.LevelIdentifier, error.TagName),
+            LevelTagNotFoundError error => DistagsProblemResults.LevelTagNotFound(error.LevelIdentifier, error.TagName),
+            CannotRemoveFallbackTagError error => DistagsProblemResults.BadRequestRemoveFallbackTag(error.TagName),
+            UnknownAutoTaggerError => throw new UnreachableException("Users cannot change tags on behalf of an AutoTagger."),
+        };
     }
 }

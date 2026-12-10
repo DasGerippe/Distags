@@ -1,7 +1,7 @@
 using Distags.Contracts;
 using Distags.Core;
 using Distags.Core.Commands.ChangeLevelTag;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using System.Runtime.CompilerServices;
@@ -72,25 +72,26 @@ public class TagChanger
 
     private async Task TryChangeLevelTagAsync(IRequestDispatcher requestDispatcher, ChangeLevelTagCommand changeLevelTagCommand)
     {
-        try
+        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(changeLevelTagCommand).ConfigureAwait(false);
+
+        switch (result)
         {
-            await requestDispatcher.DispatchAsync(changeLevelTagCommand).ConfigureAwait(false);
-        }
-        catch (UnknownLevelException)
-        {
-            _Logger.LogWarning("Could not tag unknown level {level}.", changeLevelTagCommand.LevelIdentifier);
-        }
-        catch (UnknownTagException)
-        {
-            _Logger.LogWarning("Could not change unknown tag '{tagName}'.", changeLevelTagCommand.TagName);
-        }
-        catch (LevelTagExistsException)
-        {
-            _Logger.LogWarning("Could not add tag '{tagName}' to level because it was already present.", changeLevelTagCommand.TagName);
-        }
-        catch (LevelTagNotFoundException)
-        {
-            _Logger.LogWarning("Could not remove tag '{tagName}' from level because it wasn't present.", changeLevelTagCommand.TagName);
+            case Success:
+                break;
+            case UnknownLevelError error:
+                _Logger.LogWarning("Could not tag unknown level {level}.", error.LevelIdentifier);
+                break;
+            case UnknownTagError error:
+                _Logger.LogWarning("Could not change unknown tag '{tagName}'.", error.TagName);
+                break;
+            case LevelTagExistsError error:
+                _Logger.LogWarning("Could not add tag '{tagName}' to level {level} because it was already present.", error.TagName, error.LevelIdentifier);
+                break;
+            case LevelTagNotFoundError error:
+                _Logger.LogWarning("Could not remove tag '{tagName}' from level {level} because it wasn't present.", error.TagName, error.LevelIdentifier);
+                break;
+            default:
+                throw new InvalidOperationException($"Could not change tag '{changeLevelTagCommand.TagName}' of level {changeLevelTagCommand.LevelIdentifier}: {result.Value}");
         }
     }
 }

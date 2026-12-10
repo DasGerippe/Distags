@@ -1,15 +1,16 @@
 using Distags.Contracts;
 using Distags.Core.Entities;
 using Distags.Core.Events;
-using Distags.Core.Exceptions;
 using Distags.Core.Interfaces;
 using Distags.Core.Logic;
 using Distags.Core.Management;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
 
 namespace Distags.Core.Commands.ChangeLevelTag;
 
-public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagCommand>
+public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagCommand, ChangeLevelTagResult>
 {
     private readonly DistagsDbContext _DbContext;
     private readonly MaintenanceManager _MaintenanceManager;
@@ -37,25 +38,61 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         _AppEventQueue = appEventQueue;
     }
 
-    public async Task HandleAsync(ChangeLevelTagCommand command)
+    public async Task<ChangeLevelTagResult> HandleAsync(ChangeLevelTagCommand command)
     {
-        long levelId = await GetLevelIdAsync(command.LevelIdentifier).ConfigureAwait(false);
-        Tag tag = await GetTagAsync(command.TagName).ConfigureAwait(false);
-        User? user = await GetUserAsync(command.UserSteamId).ConfigureAwait(false);
-        AutoTagger? autoTagger = await GetAutoTaggerAsync(command.AutoTaggerGuid).ConfigureAwait(false);
+        long? levelId = await GetLevelIdAsync(command.LevelIdentifier).ConfigureAwait(false);
+        if (levelId == null)
+            return new UnknownLevelError(command.LevelIdentifier);
 
-        await EnsureTagChangeAllowedAsync(user, autoTagger, tag).ConfigureAwait(false);
+        Tag? tag = await GetTagAsync(command.TagName).ConfigureAwait(false);
+        if (tag == null)
+            return new UnknownTagError(command.TagName);
 
-        Contribution contribution = await _SequentialLevelActionExecutor
+        User? user = null;
+        if (command.UserSteamId is long userSteamId)
+        {
+            user = await GetUserAsync(userSteamId).ConfigureAwait(false);
+            if (user == null)
+                return new UnknownUserError(userSteamId);
+        }
+
+        AutoTagger? autoTagger = null;
+        if (command.AutoTaggerGuid is Guid autoTaggerGuid)
+        {
+            autoTagger = await GetAutoTaggerAsync(autoTaggerGuid).ConfigureAwait(false);
+            if (autoTagger == null)
+                return new UnknownAutoTaggerError(autoTaggerGuid);
+        }
+
+        ChangeLevelTagResult allowedResult = await CheckTagChangeAllowedAsync(user, autoTagger, tag).ConfigureAwait(false);
+        if (allowedResult is not Success)
+            return allowedResult;
+
+        LevelTagChangeOutcome outcome = await _SequentialLevelActionExecutor
             .ExecuteSequentialForLevelAsync(
-                levelId,
-                () => ChangeLevelTagAsync(levelId, tag, command.Action, user, autoTagger))
+                levelId.Value,
+                () => ChangeLevelTagAsync(command, levelId.Value, tag, user, autoTagger))
             .ConfigureAwait(false);
 
-        EnqueueEvents(contribution);
+        switch (outcome)
+        {
+            case Contribution contribution:
+                EnqueueEvents(contribution);
+                return Success.Instance;
+            case UnknownLevelError error:
+                return error;
+            case LevelTagExistsError error:
+                return error;
+            case LevelTagNotFoundError error:
+                return error;
+            case CannotRemoveFallbackTagError error:
+                return error;
+            default:
+                throw new UnreachableException($"Unexpected tag change outcome '{outcome.Value}'.");
+        }
     }
 
-    private Task<long> GetLevelIdAsync(LevelIdentifierDto levelIdentifier)
+    private Task<long?> GetLevelIdAsync(LevelIdentifierDto levelIdentifier)
     {
         return levelIdentifier switch
         {
@@ -65,84 +102,62 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         };
     }
 
-    private async Task<long> GetOfficialLevelIdAsync(string slug)
+    private Task<long?> GetOfficialLevelIdAsync(string slug)
     {
-        long? levelId = await _DbContext.Set<OfficialLevel>()
+        return _DbContext.Set<OfficialLevel>()
             .Where(level => level.Slug == slug)
             .Select(level => (long?)level.Id)
-            .FirstOrDefaultAsync()
-            .ConfigureAwait(false);
-
-        return levelId ?? throw new UnknownLevelException();
+            .FirstOrDefaultAsync();
     }
 
-    private async Task<long> GetWorkshopLevelIdAsync(long workshopId)
+    private Task<long?> GetWorkshopLevelIdAsync(long workshopId)
     {
-        long? levelId = await _DbContext.Set<WorkshopLevel>()
+        return _DbContext.Set<WorkshopLevel>()
             .Where(level => level.WorkshopId == workshopId)
             .Select(level => (long?)level.Id)
-            .FirstOrDefaultAsync()
-            .ConfigureAwait(false);
-
-        return levelId ?? throw new UnknownLevelException();
+            .FirstOrDefaultAsync();
     }
 
-    private async Task<Level> GetLevelAsync(long levelId)
+    private Task<Level?> GetLevelAsync(long levelId)
     {
-        Level? level = await _DbContext.Set<Level>()
+        return _DbContext.Set<Level>()
             .Include(level => ((WorkshopLevel)level).Creator)
             .Include(level => level.Tags)
             .Where(level => level.Id == levelId)
-            .FirstOrDefaultAsync()
-            .ConfigureAwait(false);
-        return level ?? throw new UnknownLevelException();
+            .FirstOrDefaultAsync();
     }
 
-    private async Task<Tag> GetTagAsync(string tagName)
+    private Task<Tag?> GetTagAsync(string tagName)
     {
-        Tag? tag = await _DbContext.Set<Tag>()
+        return _DbContext.Set<Tag>()
             .Include(tag => tag.LogicGroup!.Tags)
-            .FirstOrDefaultAsync(tag => tag.Name == tagName)
-            .ConfigureAwait(false);
-        return tag ?? throw new UnknownTagException(tagName);
+            .FirstOrDefaultAsync(tag => tag.Name == tagName);
     }
 
-    private async Task<User?> GetUserAsync(long? userSteamId)
+    private Task<User?> GetUserAsync(long userSteamId)
     {
-        if (userSteamId == null)
-            return null;
-
-        User? user = await _DbContext.Set<User>()
+        return _DbContext.Set<User>()
             .Where(user => user.SteamId == userSteamId)
-            .FirstOrDefaultAsync()
-            .ConfigureAwait(false);
-
-        return user ?? throw new UnknownUserException(userSteamId.Value);
+            .FirstOrDefaultAsync();
     }
 
-    private async Task<AutoTagger?> GetAutoTaggerAsync(Guid? autoTaggerGuid)
+    private Task<AutoTagger?> GetAutoTaggerAsync(Guid autoTaggerGuid)
     {
-        if (autoTaggerGuid == null)
-            return null;
-
-        AutoTagger? autoTagger = await _DbContext.Set<AutoTagger>()
+        return _DbContext.Set<AutoTagger>()
             .Where(autoTagger => autoTagger.Guid == autoTaggerGuid)
-            .FirstOrDefaultAsync()
-            .ConfigureAwait(false);
-
-        return autoTagger ?? throw new UnknownAutoTaggerException(autoTaggerGuid.Value);
+            .FirstOrDefaultAsync();
     }
 
-    private async Task EnsureTagChangeAllowedAsync(User? user, AutoTagger? autoTagger, Tag tag)
+    private async Task<ChangeLevelTagResult> CheckTagChangeAllowedAsync(User? user, AutoTagger? autoTagger, Tag tag)
     {
         if (user?.IsBanned == true)
-            throw new UserBannedException();
+            return new UserBannedError(user.SteamId!.Value);
 
         if (user?.AcceptsGuidelines == false)
-            throw new UserNotAllowedException();
+            return new UserNotAllowedError(user.SteamId!.Value);
 
         if (tag.IsAutoTag && (autoTagger == null || user != null))
-            throw new CannotChangeAutoTagException();
+            return new CannotChangeAutoTagError(tag.Name);
 
         bool isMaintenanceAffectedUser =
             user != null &&
@@ -152,35 +167,32 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         {
             bool isMaintenanceActive = await _MaintenanceManager.GetSettingValueAsync().ConfigureAwait(false);
             if (isMaintenanceActive)
-                throw new MaintenanceActiveException();
+                return new MaintenanceActiveError();
         }
+
+        return Success.Instance;
     }
 
-    private async Task<Contribution> ChangeLevelTagAsync(long levelId, Tag tag, TagChangeAction action, User? user, AutoTagger? autoTagger)
+    private async Task<LevelTagChangeOutcome> ChangeLevelTagAsync(
+        ChangeLevelTagCommand command,
+        long levelId,
+        Tag tag,
+        User? user,
+        AutoTagger? autoTagger)
     {
-        Level level = await GetLevelAsync(levelId).ConfigureAwait(false);
+        Level? level = await GetLevelAsync(levelId).ConfigureAwait(false);
+        if (level == null)
+            return new UnknownLevelError(command.LevelIdentifier);
 
-        DomainResult<List<TagChange>> changeResult = action == TagChangeAction.Add
+        DomainResult<List<TagChange>> changeResult = command.Action == TagChangeAction.Add
             ? _LevelTagAdder.AddTagToLevel(level, tag)
             : _LevelTagRemover.RemoveTagFromLevel(level, tag);
 
         if (!changeResult.IsSuccess)
-        {
-            switch (changeResult.Error)
-            {
-                case DomainError.LevelTagAlreadyExists:
-                    throw new LevelTagExistsException(level.Id, tag.Name);
-                case DomainError.LevelTagDoesNotExist:
-                    throw new LevelTagNotFoundException(level.Id, tag.Name);
-                case DomainError.CannotRemoveFallbackTag:
-                    throw new CannotRemoveFallbackTagException();
-                default:
-                    throw new Exception();
-            }
-        }
+            return MapDomainError(changeResult.Error, command.LevelIdentifier, tag.Name);
 
         Contribution contribution =
-            _ContributionManager.CreateContribution(level, tag, user, autoTagger, action, changeResult.Value);
+            _ContributionManager.CreateContribution(level, tag, user, autoTagger, command.Action, changeResult.Value);
 
         _DbContext.Add(contribution);
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
@@ -188,9 +200,27 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         return contribution;
     }
 
+    private static LevelTagChangeOutcome MapDomainError(DomainError? error, LevelIdentifierDto levelIdentifier, string tagName)
+    {
+        return error switch
+        {
+            DomainError.LevelTagAlreadyExists => new LevelTagExistsError(levelIdentifier, tagName),
+            DomainError.LevelTagDoesNotExist => new LevelTagNotFoundError(levelIdentifier, tagName),
+            DomainError.CannotRemoveFallbackTag => new CannotRemoveFallbackTagError(levelIdentifier, tagName),
+            _ => throw new UnreachableException($"Unexpected domain error '{error}'."),
+        };
+    }
+
     private void EnqueueEvents(Contribution contribution)
     {
         _AppEventQueue.Enqueue(new ContributionCreatedEvent(contribution));
         _AppEventQueue.Enqueue(new LevelTagsChangedEvent(contribution.Level, contribution.Changes));
     }
+
+    private union LevelTagChangeOutcome(
+        Contribution,
+        UnknownLevelError,
+        LevelTagExistsError,
+        LevelTagNotFoundError,
+        CannotRemoveFallbackTagError);
 }

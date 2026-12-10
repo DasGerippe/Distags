@@ -25,6 +25,26 @@ public static class DistagsProblemResults
         });
     }
 
+    public static ProblemResult ForbiddenUserBanned()
+    {
+        return new ProblemResult(new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "User Banned",
+            Detail = "You cannot change tags because you are banned.",
+        });
+    }
+
+    public static ProblemResult ForbiddenGuidelinesNotAccepted()
+    {
+        return new ProblemResult(new ProblemDetails
+        {
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Guidelines Not Accepted",
+            Detail = "You cannot change tags until you have accepted the guidelines.",
+        });
+    }
+
     public static ProblemResult ForbiddenBanSelf()
     {
         return ForbiddenBan("You cannot ban yourself.");
