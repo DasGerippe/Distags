@@ -115,9 +115,9 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            ChangeOfficialLevelTagCommand command = new ChangeOfficialLevelTagCommand
+            ChangeLevelTagCommand command = new ChangeLevelTagCommand
             {
-                LevelSlug = levelSlug,
+                LevelIdentifier = new OfficialLevelIdentifierDto(levelSlug),
                 TagName = tagName,
                 UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
                 Action = TagChangeAction.Add,
@@ -156,9 +156,9 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            ChangeWorkshopLevelTagCommand command = new ChangeWorkshopLevelTagCommand
+            ChangeLevelTagCommand command = new ChangeLevelTagCommand
             {
-                LevelWorkshopId = levelWorkshopId,
+                LevelIdentifier = new WorkshopLevelIdentifierDto(levelWorkshopId),
                 TagName = tagName,
                 UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
                 Action = TagChangeAction.Add,
@@ -197,9 +197,9 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            ChangeOfficialLevelTagCommand command = new ChangeOfficialLevelTagCommand
+            ChangeLevelTagCommand command = new ChangeLevelTagCommand
             {
-                LevelSlug = levelSlug,
+                LevelIdentifier = new OfficialLevelIdentifierDto(levelSlug),
                 TagName = tagName,
                 UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
                 Action = TagChangeAction.Remove,
@@ -242,9 +242,9 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            ChangeWorkshopLevelTagCommand command = new ChangeWorkshopLevelTagCommand
+            ChangeLevelTagCommand command = new ChangeLevelTagCommand
             {
-                LevelWorkshopId = levelWorkshopId,
+                LevelIdentifier = new WorkshopLevelIdentifierDto(levelWorkshopId),
                 TagName = tagName,
                 UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
                 Action = TagChangeAction.Remove,

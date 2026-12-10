@@ -49,16 +49,13 @@ public class TagChanger
 
     private Task ApplyTagChangeAsync(IRequestDispatcher requestDispatcher, LevelDto level, string tagName, TagChangeAction changeAction)
     {
-        ChangeLevelTagCommand command = level switch
+        ChangeLevelTagCommand command = new ChangeLevelTagCommand
         {
-            OfficialLevelDto officialLevel => new ChangeOfficialLevelTagCommand { LevelSlug = officialLevel.Slug },
-            WorkshopLevelDto workshopLevel => new ChangeWorkshopLevelTagCommand { LevelWorkshopId = workshopLevel.WorkshopId },
-            _ => throw new ArgumentOutOfRangeException(nameof(level)),
+            LevelIdentifier = level.Identifier,
+            AutoTaggerGuid = _AutoTaggerInfo.Guid,
+            TagName = tagName,
+            Action = changeAction,
         };
-
-        command.AutoTaggerGuid = _AutoTaggerInfo.Guid;
-        command.TagName = tagName;
-        command.Action = changeAction;
 
         return TryChangeLevelTagAsync(requestDispatcher, command);
     }
@@ -81,12 +78,7 @@ public class TagChanger
         }
         catch (UnknownLevelException)
         {
-            _Logger.LogWarning("Could not tag unknown level {level}.", changeLevelTagCommand switch
-            {
-                ChangeOfficialLevelTagCommand officialCommand => officialCommand.LevelSlug,
-                ChangeWorkshopLevelTagCommand workshopCommand => workshopCommand.LevelWorkshopId,
-                _ => string.Empty,
-            });
+            _Logger.LogWarning("Could not tag unknown level {level}.", changeLevelTagCommand.LevelIdentifier);
         }
         catch (UnknownTagException)
         {
