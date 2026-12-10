@@ -6,8 +6,7 @@ using Distags.Core;
 using Distags.Core.Commands.ChangeLevelTag;
 using Distags.Core.Exceptions;
 using Distags.Core.Queries.BrowseLevels;
-using Distags.Core.Queries.OfficialLevelBySlug;
-using Distags.Core.Queries.WorkshopLevelById;
+using Distags.Core.Queries.LevelByIdentifier;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -38,8 +37,8 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            OfficialLevelBySlugQuery query = new OfficialLevelBySlugQuery { Slug = levelSlug };
-            OfficialLevelDto levelDto = await requestDispatcher.DispatchAsync(query);
+            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = new OfficialLevelIdentifierDto(levelSlug) };
+            OfficialLevelDto levelDto = (OfficialLevelDto)await requestDispatcher.DispatchAsync(query);
             OfficialLevelResponse levelResponse = LevelDetailMapper.Map(levelDto);
             return Ok(levelResponse);
         }
@@ -57,8 +56,8 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            WorkshopLevelByIdQuery query = new WorkshopLevelByIdQuery { WorkshopId = levelWorkshopId };
-            WorkshopLevelDto levelDto = await requestDispatcher.DispatchAsync(query);
+            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = new WorkshopLevelIdentifierDto(levelWorkshopId) };
+            WorkshopLevelDto levelDto = (WorkshopLevelDto)await requestDispatcher.DispatchAsync(query);
             WorkshopLevelResponse levelResponse = LevelDetailMapper.Map(levelDto);
             return Ok(levelResponse);
         }
@@ -76,8 +75,8 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            OfficialLevelBySlugQuery query = new OfficialLevelBySlugQuery { Slug = levelSlug };
-            OfficialLevelDto level = await requestDispatcher.DispatchAsync(query);
+            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = new OfficialLevelIdentifierDto(levelSlug) };
+            OfficialLevelDto level = (OfficialLevelDto)await requestDispatcher.DispatchAsync(query);
             List<string> tags = level.Tags;
             return Ok(tags);
         }
@@ -95,8 +94,8 @@ public class LevelsController : ControllerBase
     {
         try
         {
-            WorkshopLevelByIdQuery query = new WorkshopLevelByIdQuery { WorkshopId = levelWorkshopId };
-            WorkshopLevelDto level = await requestDispatcher.DispatchAsync(query);
+            LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = new WorkshopLevelIdentifierDto(levelWorkshopId) };
+            WorkshopLevelDto level = (WorkshopLevelDto)await requestDispatcher.DispatchAsync(query);
             List<string> tags = level.Tags;
             return Ok(tags);
         }
