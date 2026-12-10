@@ -1,10 +1,10 @@
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.DeleteUserSession;
 
-public class DeleteUserSessionCommandHandler : ICommandHandler<DeleteUserSessionCommand>
+public class DeleteUserSessionCommandHandler : ICommandHandler<DeleteUserSessionCommand, DeleteUserSessionResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -13,7 +13,7 @@ public class DeleteUserSessionCommandHandler : ICommandHandler<DeleteUserSession
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(DeleteUserSessionCommand command)
+    public async Task<DeleteUserSessionResult> HandleAsync(DeleteUserSessionCommand command)
     {
         UserSession? userSession = await _DbContext.Set<UserSession>()
             .Where(userSession => userSession.Token == command.SessionToken)
@@ -21,9 +21,11 @@ public class DeleteUserSessionCommandHandler : ICommandHandler<DeleteUserSession
             .ConfigureAwait(false);
 
         if (userSession == null)
-            throw new UnknownUserSessionException(command.SessionToken);
+            return new UnknownUserSessionError(command.SessionToken);
 
         _DbContext.Remove(userSession);
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 }

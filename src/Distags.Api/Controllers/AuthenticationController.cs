@@ -7,7 +7,7 @@ using Distags.Core.Commands.CreateOrUpdateUser;
 using Distags.Core.Commands.CreateUserSession;
 using Distags.Core.Commands.DeleteUserSession;
 using Distags.Core.Commands.DeleteUserSessions;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +15,7 @@ using Microsoft.AspNetCore.WebUtilities;
 using SteamWebApi;
 using SteamWebApi.ApiInterfaces;
 using SteamWebApi.Dtos.SteamUser;
+using System.Diagnostics;
 using System.Security.Claims;
 
 namespace Distags.Api.Controllers;
@@ -113,17 +114,15 @@ public class AuthenticationController : ControllerBase
     public async Task<IActionResult> Logout(
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        string sessionToken = User.FindFirstValue(Constants.Claims.SessionToken)!;
+        DeleteUserSessionCommand command = new DeleteUserSessionCommand { SessionToken = sessionToken };
+        DeleteUserSessionResult result = await requestDispatcher.DispatchAsync(command);
+
+        return result switch
         {
-            string sessionToken = User.FindFirstValue(Constants.Claims.SessionToken)!;
-            DeleteUserSessionCommand command = new DeleteUserSessionCommand { SessionToken = sessionToken };
-            await requestDispatcher.DispatchAsync(command);
-            return NoContent();
-        }
-        catch (UnknownUserSessionException)
-        {
-            return Unauthorized();
-        }
+            Success => NoContent(),
+            UnknownUserSessionError => Unauthorized(),
+        };
     }
 
     [HttpPost("logout-all")]
@@ -131,17 +130,15 @@ public class AuthenticationController : ControllerBase
     public async Task<IActionResult> LogoutAll(
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        long userSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value;
+        DeleteUserSessionsCommand command = new DeleteUserSessionsCommand { UserSteamId = userSteamId };
+        DeleteUserSessionsResult result = await requestDispatcher.DispatchAsync(command);
+
+        return result switch
         {
-            long userSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value;
-            DeleteUserSessionsCommand command = new DeleteUserSessionsCommand { UserSteamId = userSteamId };
-            await requestDispatcher.DispatchAsync(command);
-            return NoContent();
-        }
-        catch (UnknownUserException)
-        {
-            return Unauthorized();
-        }
+            Success => NoContent(),
+            UnknownUserError => Unauthorized(),
+        };
     }
 
     private async Task<string> CreateSessionForUserAsync(long steamId, IRequestDispatcher requestDispatcher)
@@ -161,7 +158,10 @@ public class AuthenticationController : ControllerBase
             UserSteamId = steamId,
             SessionToken = sessionToken,
         };
-        await requestDispatcher.DispatchAsync(createUserSessionCommand);
+        CreateUserSessionResult result = await requestDispatcher.DispatchAsync(createUserSessionCommand);
+
+        if (result is UnknownUserError error)
+            throw new UnreachableException($"User {error.SteamId} was not found right after it was created or updated.");
 
         return sessionToken;
     }

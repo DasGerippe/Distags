@@ -1,10 +1,10 @@
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.CreateUserSession;
 
-public class CreateUserSessionCommandHandler : ICommandHandler<CreateUserSessionCommand>
+public class CreateUserSessionCommandHandler : ICommandHandler<CreateUserSessionCommand, CreateUserSessionResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -13,7 +13,7 @@ public class CreateUserSessionCommandHandler : ICommandHandler<CreateUserSession
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(CreateUserSessionCommand command)
+    public async Task<CreateUserSessionResult> HandleAsync(CreateUserSessionCommand command)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.UserSteamId)
@@ -21,7 +21,7 @@ public class CreateUserSessionCommandHandler : ICommandHandler<CreateUserSession
             .ConfigureAwait(false);
 
         if (user == null)
-            throw new UnknownUserException(command.UserSteamId);
+            return new UnknownUserError(command.UserSteamId);
 
         UserSession userSession = new UserSession
         {
@@ -32,5 +32,7 @@ public class CreateUserSessionCommandHandler : ICommandHandler<CreateUserSession
 
         _DbContext.Add(userSession);
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 }

@@ -1,10 +1,10 @@
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.RemoveUserRole;
 
-public class RemoveUserRoleCommandHandler : ICommandHandler<RemoveUserRoleCommand>
+public class RemoveUserRoleCommandHandler : ICommandHandler<RemoveUserRoleCommand, RemoveUserRoleResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -13,16 +13,18 @@ public class RemoveUserRoleCommandHandler : ICommandHandler<RemoveUserRoleComman
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(RemoveUserRoleCommand command)
+    public async Task<RemoveUserRoleResult> HandleAsync(RemoveUserRoleCommand command)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.UserSteamId)
             .FirstOrDefaultAsync().ConfigureAwait(false);
         if (user == null)
-            throw new UnknownUserException(command.UserSteamId);
+            return new UnknownUserError(command.UserSteamId);
 
         user.Roles.Remove(command.Role);
 
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 }
