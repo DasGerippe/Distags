@@ -8,4 +8,6 @@ public interface IRequestDispatcher
     Task<TResult> DispatchAsync<TResult>(IQuery<TResult> query);
 
     Task DispatchAsync(ICommand command);
+
+    Task<TResult> DispatchAsync<TResult>(ICommand<TResult> command);
 }
