@@ -1,3 +1,4 @@
+using Distags.Contracts;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Distags.Api;
@@ -74,63 +75,33 @@ public static class DistagsProblemResults
         });
     }
 
-    public static ProblemResult OfficialLevelNotFound(string levelSlug)
+    public static ProblemResult LevelNotFound(LevelIdentifierDto levelIdentifier)
     {
         return new ProblemResult(new ProblemDetails
         {
             Status = StatusCodes.Status404NotFound,
-            Title = "Official Level Not Found",
-            Detail = $"Could not find official level {levelSlug}.",
+            Title = "Level Not Found",
+            Detail = $"Could not find level {levelIdentifier}.",
         });
     }
 
-    public static ProblemResult WorkshopLevelNotFound(long levelWorkshopId)
-    {
-        return new ProblemResult(new ProblemDetails
-        {
-            Status = StatusCodes.Status404NotFound,
-            Title = "Workshop Level Not Found",
-            Detail = $"Could not find workshop level {levelWorkshopId}.",
-        });
-    }
-
-    public static ProblemResult OfficialLevelTagNotFound(string levelSlug, string tagName)
+    public static ProblemResult LevelTagNotFound(LevelIdentifierDto levelIdentifier, string tagName)
     {
         return new ProblemResult(new ProblemDetails
         {
             Status = StatusCodes.Status404NotFound,
             Title = "Level Tag Not Found",
-            Detail = $"Could not find tag '{tagName}' on official level {levelSlug}.",
+            Detail = $"Could not find tag '{tagName}' on level {levelIdentifier}.",
         });
     }
 
-    public static ProblemResult WorkshopLevelTagNotFound(long levelWorkshopId, string tagName)
-    {
-        return new ProblemResult(new ProblemDetails
-        {
-            Status = StatusCodes.Status404NotFound,
-            Title = "Level Tag Not Found",
-            Detail = $"Could not find tag '{tagName}' on workshop level {levelWorkshopId}.",
-        });
-    }
-
-    public static ProblemResult OfficialLevelTagConflict(string levelSlug, string tagName)
+    public static ProblemResult LevelTagConflict(LevelIdentifierDto levelIdentifier, string tagName)
     {
         return new ProblemResult(new ProblemDetails
         {
             Status = StatusCodes.Status409Conflict,
             Title = "Level Tag Already Exists",
-            Detail = $"Could not add tag '{tagName}' to official level {levelSlug} because it is already present.",
-        });
-    }
-
-    public static ProblemResult WorkshopLevelTagConflict(long levelWorkshopId, string tagName)
-    {
-        return new ProblemResult(new ProblemDetails
-        {
-            Status = StatusCodes.Status409Conflict,
-            Title = "Level Tag Already Exists",
-            Detail = $"Could not add tag '{tagName}' to workshop level {levelWorkshopId} because it is already present.",
+            Detail = $"Could not add tag '{tagName}' to level {levelIdentifier} because it is already present.",
         });
     }
 
