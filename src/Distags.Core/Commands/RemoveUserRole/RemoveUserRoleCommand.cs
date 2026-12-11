@@ -1,6 +1,6 @@
 namespace Distags.Core.Commands.RemoveUserRole;
 
-public class RemoveUserRoleCommand : ICommand
+public class RemoveUserRoleCommand : ICommand<RemoveUserRoleResult>
 {
     public long UserSteamId { get; set; }
 

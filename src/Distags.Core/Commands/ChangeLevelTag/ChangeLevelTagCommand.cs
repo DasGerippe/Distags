@@ -2,7 +2,7 @@ using Distags.Contracts;
 
 namespace Distags.Core.Commands.ChangeLevelTag;
 
-public class ChangeLevelTagCommand : ICommand
+public class ChangeLevelTagCommand : ICommand<ChangeLevelTagResult>
 {
     public required LevelIdentifierDto LevelIdentifier { get; set; }
 

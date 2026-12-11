@@ -1,6 +1,6 @@
 namespace Distags.Core.Commands.CreateUserSession;
 
-public class CreateUserSessionCommand : ICommand
+public class CreateUserSessionCommand : ICommand<CreateUserSessionResult>
 {
     public long UserSteamId { get; set; }
 

@@ -1,6 +1,6 @@
 namespace Distags.Core.Exceptions;
 
-public class IncompleteEntityAggregateException : DistagsException
+public class IncompleteEntityAggregateException : InvalidOperationException
 {
     private readonly string? _AggregateName;
 

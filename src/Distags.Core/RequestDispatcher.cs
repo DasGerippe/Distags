@@ -26,4 +26,11 @@ public class RequestDispatcher : IRequestDispatcher
         dynamic handler = _ServiceProvider.GetRequiredService(handlerType);
         return handler.HandleAsync((dynamic)command);
     }
+
+    public Task<TResult> DispatchAsync<TResult>(ICommand<TResult> command)
+    {
+        Type handlerType = typeof(ICommandHandler<,>).MakeGenericType(command.GetType(), typeof(TResult));
+        dynamic handler = _ServiceProvider.GetRequiredService(handlerType);
+        return handler.HandleAsync((dynamic)command);
+    }
 }

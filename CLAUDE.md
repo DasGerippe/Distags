@@ -42,11 +42,11 @@ Connection strings and API keys for local development come from .NET user secret
 
 - **`Distags.Contracts`** – DTOs shared by Core, API and WebApp (`LevelDto`, `LevelIdentifierDto`, `ContributionDto`, …).
 - **`Distags.Core`** – a mix of the domain and application layers. Defines an abstract `DistagsDbContext`, entities, and CQRS-style requests:
-  - `Commands/<Name>/<Name>Command.cs` + `<Name>CommandHandler.cs` (`ICommand` / `ICommandHandler<T>`)
+  - `Commands/<Name>/<Name>Command.cs` + `<Name>CommandHandler.cs` (`ICommand` / `ICommandHandler<T>`, or `ICommand<TResult>` / `ICommandHandler<TCommand,TResult>` for commands that can fail)
   - `Queries/<Name>/<Name>Query.cs` + `<Name>QueryHandler.cs` (`IQuery<TResult>` / `IQueryHandler<TQuery,TResult>`)
   - Handlers are auto-registered via Scrutor in `AddDistagsCore()`; callers use `IRequestDispatcher.DispatchAsync(...)`, which resolves the handler by reflection. Adding a new command/query only requires the two classes.
   - Domain errors: domain logic (e.g. `Logic/LevelTagAdder`, `LevelTagRemover`) returns `DomainResult`/`DomainResult<T>` with a `DomainError` instead of throwing.
-  - Application errors are thrown as exceptions from `Core/Exceptions` (e.g. `UnknownLevelException`, `UserBannedException`); command/query handlers also translate `DomainError`s into these exceptions. Controllers catch them and translate them into problem results (`Distags.Api/DistagsProblemResults.cs`).
+  - Application errors are returned, not thrown: commands that can fail return a C# union `<Name>Result` (next to the command) combining `Results/Success` with error records from `Core/Results` (`DistagsError` subclasses such as `UnknownLevelError`, `UserBannedError`, carrying the error details). Handlers translate `DomainError`s into these records. Callers `switch` exhaustively over the result; controllers map errors to problem results (`Distags.Api/DistagsProblemResults.cs`). Queries return `null` for a missing entity instead. `Core/Exceptions` only holds exceptions for programming errors (`IncompleteEntityAggregateException`).
   - Application events: handlers enqueue `IAppEvent`s on the singleton `AppEventQueue`; `AppEventDispatcherService` dispatches them to `IAppEventHandler<T>` implementations (the API's handlers broadcast over SignalR).
   - `Management/` holds shared domain services (`ContributionManager`, `TagChangeManager`, `MaintenanceManager`, `SettingManager<T>` subclasses …); `Filtering/`, `Sorting/`, `Projection/` build EF queryables for level/contribution browsing with cursor pagination.
   - Every tag change is recorded as a `Contribution` (by a user or an AutoTagger) and can be reverted/replayed.

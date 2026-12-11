@@ -1,10 +1,10 @@
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.AddUserRole;
 
-public class AddUserRoleCommandHandler : ICommandHandler<AddUserRoleCommand>
+public class AddUserRoleCommandHandler : ICommandHandler<AddUserRoleCommand, AddUserRoleResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -13,17 +13,19 @@ public class AddUserRoleCommandHandler : ICommandHandler<AddUserRoleCommand>
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(AddUserRoleCommand command)
+    public async Task<AddUserRoleResult> HandleAsync(AddUserRoleCommand command)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.UserSteamId)
             .FirstOrDefaultAsync().ConfigureAwait(false);
         if (user == null)
-            throw new UnknownUserException(command.UserSteamId);
+            return new UnknownUserError(command.UserSteamId);
 
         if (!user.Roles.Contains(command.Role))
             user.Roles.Add(command.Role);
 
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 }

@@ -7,8 +7,8 @@ using Distags.Core.Commands;
 using Distags.Core.Commands.AddUserRole;
 using Distags.Core.Commands.RemoveUserRole;
 using Distags.Core.Commands.UpdateUserSettings;
-using Distags.Core.Exceptions;
 using Distags.Core.Queries.UserBySteamId;
+using Distags.Core.Results;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using static Distags.Contracts.Constants;
@@ -42,23 +42,20 @@ public class UsersController : ControllerBase
         [FromBody] PatchUserSettingsRequest request,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        UpdateUserSettingsCommand command = new UpdateUserSettingsCommand
         {
-            UpdateUserSettingsCommand command = new UpdateUserSettingsCommand
-            {
-                SteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value,
-                AcceptsGuidelines = request.AcceptsGuidelines?.Value ?? default(UpdateValue<bool>),
-                IsAnonymous = request.IsAnonymous?.Value ?? default(UpdateValue<bool>),
-            };
+            SteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value,
+            AcceptsGuidelines = request.AcceptsGuidelines?.Value ?? default(UpdateValue<bool>),
+            IsAnonymous = request.IsAnonymous?.Value ?? default(UpdateValue<bool>),
+        };
 
-            await requestDispatcher.DispatchAsync(command);
+        UpdateUserSettingsResult result = await requestDispatcher.DispatchAsync(command);
 
-            return NoContent();
-        }
-        catch (UnknownUserException)
+        return result switch
         {
-            return Unauthorized();
-        }
+            Success => NoContent(),
+            UnknownUserError => Unauthorized(),
+        };
     }
 
     [HttpGet("{userSteamId:long}")]
@@ -83,20 +80,18 @@ public class UsersController : ControllerBase
         string role,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        AddUserRoleCommand command = new AddUserRoleCommand
         {
-            AddUserRoleCommand command = new AddUserRoleCommand
-            {
-                UserSteamId = userSteamId,
-                Role = role,
-            };
-            await requestDispatcher.DispatchAsync(command);
-            return NoContent();
-        }
-        catch (UnknownUserException)
+            UserSteamId = userSteamId,
+            Role = role,
+        };
+        AddUserRoleResult result = await requestDispatcher.DispatchAsync(command);
+
+        return result switch
         {
-            return DistagsProblemResults.UserNotFound(userSteamId);
-        }
+            Success => NoContent(),
+            UnknownUserError error => DistagsProblemResults.UserNotFound(error.SteamId),
+        };
     }
 
     [HttpDelete("{userSteamId:long}/roles/{role}")]
@@ -106,19 +101,17 @@ public class UsersController : ControllerBase
         string role,
         [FromServices] IRequestDispatcher requestDispatcher)
     {
-        try
+        RemoveUserRoleCommand command = new RemoveUserRoleCommand
         {
-            RemoveUserRoleCommand command = new RemoveUserRoleCommand
-            {
-                UserSteamId = userSteamId,
-                Role = role,
-            };
-            await requestDispatcher.DispatchAsync(command);
-            return NoContent();
-        }
-        catch
+            UserSteamId = userSteamId,
+            Role = role,
+        };
+        RemoveUserRoleResult result = await requestDispatcher.DispatchAsync(command);
+
+        return result switch
         {
-            return DistagsProblemResults.UserNotFound(userSteamId);
-        }
+            Success => NoContent(),
+            UnknownUserError error => DistagsProblemResults.UserNotFound(error.SteamId),
+        };
     }
 }

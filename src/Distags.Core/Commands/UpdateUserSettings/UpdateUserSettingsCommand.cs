@@ -1,6 +1,6 @@
 namespace Distags.Core.Commands.UpdateUserSettings;
 
-public class UpdateUserSettingsCommand : ICommand
+public class UpdateUserSettingsCommand : ICommand<UpdateUserSettingsResult>
 {
     public long SteamId { get; set; }
 

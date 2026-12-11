@@ -1,10 +1,10 @@
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.DeleteUserSessions;
 
-public class DeleteUserSessionsCommandHandler : ICommandHandler<DeleteUserSessionsCommand>
+public class DeleteUserSessionsCommandHandler : ICommandHandler<DeleteUserSessionsCommand, DeleteUserSessionsResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -13,7 +13,7 @@ public class DeleteUserSessionsCommandHandler : ICommandHandler<DeleteUserSessio
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(DeleteUserSessionsCommand command)
+    public async Task<DeleteUserSessionsResult> HandleAsync(DeleteUserSessionsCommand command)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.UserSteamId)
@@ -22,9 +22,11 @@ public class DeleteUserSessionsCommandHandler : ICommandHandler<DeleteUserSessio
             .ConfigureAwait(false);
 
         if (user == null)
-            throw new UnknownUserException(command.UserSteamId);
+            return new UnknownUserError(command.UserSteamId);
 
         _DbContext.RemoveRange(user.Sessions);
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 }

@@ -1,10 +1,10 @@
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.UpdateUserSettings;
 
-public class UpdateUserSettingsCommandHandler : ICommandHandler<UpdateUserSettingsCommand>
+public class UpdateUserSettingsCommandHandler : ICommandHandler<UpdateUserSettingsCommand, UpdateUserSettingsResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -13,7 +13,7 @@ public class UpdateUserSettingsCommandHandler : ICommandHandler<UpdateUserSettin
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(UpdateUserSettingsCommand command)
+    public async Task<UpdateUserSettingsResult> HandleAsync(UpdateUserSettingsCommand command)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.SteamId)
@@ -21,7 +21,7 @@ public class UpdateUserSettingsCommandHandler : ICommandHandler<UpdateUserSettin
             .ConfigureAwait(false);
 
         if (user == null)
-            throw new UnknownUserException(command.SteamId);
+            return new UnknownUserError(command.SteamId);
 
         if (command.AcceptsGuidelines.HasValue)
             user.AcceptsGuidelines = command.AcceptsGuidelines.Value;
@@ -30,5 +30,7 @@ public class UpdateUserSettingsCommandHandler : ICommandHandler<UpdateUserSettin
             user.IsAnonymous = command.IsAnonymous.Value;
 
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 }

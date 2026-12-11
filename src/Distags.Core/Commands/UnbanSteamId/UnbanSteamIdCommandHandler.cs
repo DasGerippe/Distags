@@ -1,10 +1,10 @@
 using Distags.Core.Entities;
-using Distags.Core.Exceptions;
+using Distags.Core.Results;
 using Microsoft.EntityFrameworkCore;
 
 namespace Distags.Core.Commands.UnbanSteamId;
 
-public class UnbanSteamIdCommandHandler : ICommandHandler<UnbanSteamIdCommand>
+public class UnbanSteamIdCommandHandler : ICommandHandler<UnbanSteamIdCommand, UnbanSteamIdResult>
 {
     private readonly DistagsDbContext _DbContext;
 
@@ -13,7 +13,7 @@ public class UnbanSteamIdCommandHandler : ICommandHandler<UnbanSteamIdCommand>
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(UnbanSteamIdCommand command)
+    public async Task<UnbanSteamIdResult> HandleAsync(UnbanSteamIdCommand command)
     {
         UserBan? userBan = await _DbContext.Set<UserBan>()
             .Where(userBan => userBan.SteamId == command.SteamId)
@@ -21,7 +21,7 @@ public class UnbanSteamIdCommandHandler : ICommandHandler<UnbanSteamIdCommand>
             .ConfigureAwait(false);
 
         if (userBan == null)
-            throw new SteamIdNotBannedException();
+            return new SteamIdNotBannedError(command.SteamId);
 
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.SteamId)
@@ -32,5 +32,7 @@ public class UnbanSteamIdCommandHandler : ICommandHandler<UnbanSteamIdCommand>
 
         _DbContext.Remove(userBan);
         await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+
+        return Success.Instance;
     }
 }

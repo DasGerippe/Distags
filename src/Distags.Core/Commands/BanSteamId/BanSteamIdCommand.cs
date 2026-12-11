@@ -1,6 +1,6 @@
 namespace Distags.Core.Commands.BanSteamId;
 
-public class BanSteamIdCommand : ICommand
+public class BanSteamIdCommand : ICommand<BanSteamIdResult>
 {
     public long SteamId { get; set; }
 
