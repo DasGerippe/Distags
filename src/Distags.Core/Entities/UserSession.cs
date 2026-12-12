@@ -6,7 +6,7 @@ public class UserSession
 
     public long UserId { get; set; }
 
-    public User User { get; set; }
+    public required User User { get; set; }
 
     public DateTimeOffset LastSeenOn { get; set; }
 }

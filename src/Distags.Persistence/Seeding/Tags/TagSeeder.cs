@@ -91,7 +91,11 @@ public class TagSeeder
         {
             if (!tagsDict.TryGetValue(seedTag.Name, out Tag? tag))
             {
-                tag = new Tag { Name = seedTag.Name };
+                tag = new Tag
+                {
+                    Name = seedTag.Name,
+                    DisplayGroup = displayGroups[seedTag.DisplayGroupName],
+                };
                 dbContext.Add(tag);
             }
 
