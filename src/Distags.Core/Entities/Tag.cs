@@ -20,7 +20,7 @@ public class Tag
 
     public long DisplayGroupId { get; set; }
 
-    public DisplayGroup DisplayGroup { get; set; }
+    public required DisplayGroup DisplayGroup { get; set; }
 
     public long? LogicGroupId { get; set; }
 

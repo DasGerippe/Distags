@@ -24,13 +24,15 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
+      # The runtime-only variables in compose.yaml are taken from .env.example to avoid "variable is not set" warnings;
+      # the version variables set below take precedence over the env file.
       - name: Build Docker Images
         env:
           DISTAGS_VERSION: ${{ env.VERSION }}
           DISTAGS_MIGRATOR_VERSION: ${{ env.VERSION }}
-        run: docker compose --profile "jobs" build
+        run: docker compose --env-file .env.example --profile "jobs" build
 
       - name: Configure SSH
         env:
@@ -49,7 +51,7 @@ jobs:
           DISTAGS_SSH_TARGET: ${{ secrets.DEPLOY_USER }}@${{ secrets.DEPLOY_HOST }}
         run: |
           set -euo pipefail
-          mapfile -t IMAGES < <(docker compose --profile "jobs" config --images | sort -u | grep '^distags-')
+          mapfile -t IMAGES < <(docker compose --env-file .env.example --profile "jobs" config --images | sort -u | grep '^distags-')
 
           if [ "${#IMAGES[@]}" -eq 0 ]
           then

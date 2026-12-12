@@ -12,7 +12,7 @@ public class UserBan
 
     public long BannerId { get; set; }
 
-    public User Banner { get; set; }
+    public required User Banner { get; set; }
 
     public string? Reason { get; set; }
 }

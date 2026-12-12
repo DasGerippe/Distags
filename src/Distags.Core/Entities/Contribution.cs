@@ -8,11 +8,11 @@ public class Contribution
 
     public long LevelId { get; set; }
 
-    public Level Level { get; set; }
+    public required Level Level { get; set; }
 
     public long TagId { get; set; }
 
-    public Tag Tag { get; set; }
+    public required Tag Tag { get; set; }
 
     public long? UserId { get; set; }
 
@@ -26,7 +26,7 @@ public class Contribution
 
     public DateTimeOffset ContributedOn { get; set; }
 
-    public List<TagChange> Changes { get; set; }
+    public required List<TagChange> Changes { get; set; }
 
     public bool IsReverted { get; set; }
 }

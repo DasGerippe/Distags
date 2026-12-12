@@ -92,7 +92,7 @@ services:
     environment:
       <<: *dotnet-env
       ConnectionStrings__DistagsDatabase: Host=postgres;Port=5432;Database=distags;Username=distags_admin
-      TargetMigration: ${TARGET_MIGRATION}
+      TargetMigration: ${TARGET_MIGRATION:-}
     secrets:
       - source: db_distags_admin_password
         target: Database__DistagsDatabase__Password

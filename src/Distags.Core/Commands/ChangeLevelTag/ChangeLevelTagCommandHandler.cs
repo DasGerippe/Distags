@@ -49,19 +49,19 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
             return new UnknownTagError(command.TagName);
 
         User? user = null;
-        if (command.UserSteamId is long userSteamId)
+        if (command.UserSteamId != null)
         {
-            user = await GetUserAsync(userSteamId).ConfigureAwait(false);
+            user = await GetUserAsync(command.UserSteamId.Value).ConfigureAwait(false);
             if (user == null)
-                return new UnknownUserError(userSteamId);
+                return new UnknownUserError(command.UserSteamId.Value);
         }
 
         AutoTagger? autoTagger = null;
-        if (command.AutoTaggerGuid is Guid autoTaggerGuid)
+        if (command.AutoTaggerGuid != null)
         {
-            autoTagger = await GetAutoTaggerAsync(autoTaggerGuid).ConfigureAwait(false);
+            autoTagger = await GetAutoTaggerAsync(command.AutoTaggerGuid.Value).ConfigureAwait(false);
             if (autoTagger == null)
-                return new UnknownAutoTaggerError(autoTaggerGuid);
+                return new UnknownAutoTaggerError(command.AutoTaggerGuid.Value);
         }
 
         ChangeLevelTagResult allowedResult = await CheckTagChangeAllowedAsync(user, autoTagger, tag).ConfigureAwait(false);

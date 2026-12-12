@@ -38,9 +38,13 @@
     {
         if (firstRender)
         {
-            _JsThemeModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/theme.js");
-            _Mode = await _JsThemeModule.InvokeAsync<string>("getStoredTheme");
-            StateHasChanged();
+            try
+            {
+                _JsThemeModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/theme.js");
+                _Mode = await _JsThemeModule.InvokeAsync<string>("getStoredTheme");
+                StateHasChanged();
+            }
+            catch (JSDisconnectedException) { }
         }
 
         await base.OnAfterRenderAsync(firstRender);
@@ -51,8 +55,12 @@
         if (_JsThemeModule == null)
             return;
 
-        await _JsThemeModule.InvokeVoidAsync("setTheme", mode);
-        _Mode = mode;
+        try
+        {
+            await _JsThemeModule.InvokeVoidAsync("setTheme", mode);
+            _Mode = mode;
+        }
+        catch (JSDisconnectedException) { }
     }
 
     private static string GetIcon(string mode) => mode switch
