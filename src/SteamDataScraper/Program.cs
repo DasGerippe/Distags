@@ -10,7 +10,6 @@ using SerilogUtils;
 using SteamDataScraper.Creators;
 using SteamDataScraper.Levels;
 using SteamWebApi;
-using System.Runtime.CompilerServices;
 
 namespace SteamDataScraper;
 
@@ -48,7 +47,7 @@ internal class Program
             hostBuilder.Services.AddDistagsPersistence(hostBuilder.Configuration.GetRequiredConnectionString("DistagsDatabase"));
             hostBuilder.Services.AddDistagsCore();
 
-            hostBuilder.Services.AddTransient<Program>();
+            hostBuilder.Services.AddHostedService<ScraperRunner>();
             hostBuilder.Services.AddTransient<LevelScraper>();
             hostBuilder.Services.AddTransient<CreatorScraper>();
             hostBuilder.Services.AddTransient<ICreatorRefreshDateManager, CreatorRefreshDateDatabaseManager>();
@@ -58,47 +57,16 @@ internal class Program
 
             Log.Debug("Application host setup completed.");
 
-            AsyncServiceScope scope = host.Services.CreateAsyncScope();
-            await using ConfiguredAsyncDisposable awaitedScope = scope.ConfigureAwait(false);
-
-            Program program = scope.ServiceProvider.GetRequiredService<Program>();
-            await program.RunAsync();
+            await host.RunAsync();
         }
         catch (Exception ex)
         {
             Log.Fatal(ex, "An unexpected error occurred causing the Host to terminate.");
+            Environment.ExitCode = 1;
         }
         finally
         {
             await Log.CloseAndFlushAsync();
         }
-    }
-
-    private readonly LevelScraper _LevelScraper;
-    private readonly CreatorScraper _CreatorScraper;
-    private readonly ILogger<Program> _Logger;
-
-    public Program(LevelScraper levelScraper, CreatorScraper creatorScraper, ILogger<Program> logger)
-    {
-        _LevelScraper = levelScraper;
-        _CreatorScraper = creatorScraper;
-        _Logger = logger;
-    }
-
-    public async Task RunAsync()
-    {
-        _Logger.LogDebug("Starting application...");
-
-        try
-        {
-            await _LevelScraper.ScrapeLevelsAsync().ConfigureAwait(false);
-            await _CreatorScraper.ScrapeLevelCreatorsAsync().ConfigureAwait(false);
-        }
-        catch (Exception ex)
-        {
-            _Logger.LogError(ex, "An unhandled error occured during application lifetime.");
-        }
-
-        _Logger.LogDebug("End of application.");
     }
 }
