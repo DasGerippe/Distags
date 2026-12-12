@@ -24,9 +24,9 @@ public class AutoTaggersController : ControllerBase
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<ActionResult<List<AutoTaggerResponse>>> GetAutoTaggers()
+    public async Task<ActionResult<List<AutoTaggerResponse>>> GetAutoTaggers(CancellationToken cancellationToken = default)
     {
-        List<AutoTaggerDto> autoTaggerDtos = await _RequestDispatcher.DispatchAsync(new AutoTaggersQuery());
+        List<AutoTaggerDto> autoTaggerDtos = await _RequestDispatcher.DispatchAsync(new AutoTaggersQuery(), cancellationToken);
         List<AutoTaggerResponse> autoTaggerResponses = autoTaggerDtos
             .Select(AutoTaggerMapper.Map)
             .ToList();

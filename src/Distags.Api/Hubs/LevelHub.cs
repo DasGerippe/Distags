@@ -6,11 +6,11 @@ public class LevelHub : Hub<ILevelHubClient>
 {
     public async Task JoinLevelGroup(string levelGroupName)
     {
-        await Groups.AddToGroupAsync(Context.ConnectionId, levelGroupName);
+        await Groups.AddToGroupAsync(Context.ConnectionId, levelGroupName, Context.ConnectionAborted);
     }
 
     public async Task LeaveLevelGroup(string levelGroupName)
     {
-        await Groups.RemoveFromGroupAsync(Context.ConnectionId, levelGroupName);
+        await Groups.RemoveFromGroupAsync(Context.ConnectionId, levelGroupName, Context.ConnectionAborted);
     }
 }

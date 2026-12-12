@@ -15,9 +15,10 @@ public class TagsController : ControllerBase
     [HttpGet]
     [AllowAnonymous]
     public async Task<ActionResult<List<TagResponse>>> GetTagsAsync(
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
-        List<TagDto> tagDtos = await requestDispatcher.DispatchAsync(new TagsQuery());
+        List<TagDto> tagDtos = await requestDispatcher.DispatchAsync(new TagsQuery(), cancellationToken);
         List<TagResponse> tagResponses = tagDtos
             .Select(TagMapper.Map)
             .ToList();

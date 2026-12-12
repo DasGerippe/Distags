@@ -23,9 +23,9 @@ public class StatsController : ControllerBase
     [HttpGet("summary")]
     [AllowAnonymous]
     [OutputCache(PolicyName = Constants.Cache.IgnoreAuthPolicyName)]
-    public async Task<ActionResult<StatsSummaryResponse>> GetStatsSummary()
+    public async Task<ActionResult<StatsSummaryResponse>> GetStatsSummary(CancellationToken cancellationToken = default)
     {
-        StatsSummaryDto statsSummaryDto = await _RequestDispatcher.DispatchAsync(new StatsSummaryQuery());
+        StatsSummaryDto statsSummaryDto = await _RequestDispatcher.DispatchAsync(new StatsSummaryQuery(), cancellationToken);
         StatsSummaryResponse statsSummaryResponse = StatsSummaryMapper.Map(statsSummaryDto);
         return statsSummaryResponse;
     }

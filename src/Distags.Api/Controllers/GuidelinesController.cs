@@ -9,10 +9,10 @@ namespace Distags.Api.Controllers;
 public class GuidelinesController : ControllerBase
 {
     [HttpGet]
-    public async Task<ActionResult<GuidelinesResponse?>> GetContributionGuidelines()
+    public async Task<ActionResult<GuidelinesResponse?>> GetContributionGuidelines(CancellationToken cancellationToken = default)
     {
         await using Stream fileStream = new FileStream("contribution-guidelines.json", FileMode.Open, FileAccess.Read);
-        GuidelinesResponse? guidelinesDto = await JsonSerializer.DeserializeAsync<GuidelinesResponse>(fileStream);
+        GuidelinesResponse? guidelinesDto = await JsonSerializer.DeserializeAsync<GuidelinesResponse>(fileStream, cancellationToken: cancellationToken);
         return Ok(guidelinesDto);
     }
 }

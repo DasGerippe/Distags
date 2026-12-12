@@ -17,7 +17,8 @@ public class ContributionsController : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ContributionsPageResponse>> GetContributions(
         [FromQuery] GetContributionsRequest request,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         LevelIdentifierDto? levelIdentifier = null;
         if (request.LevelIdentifier != null && !LevelIdentifierDto.TryParse(request.LevelIdentifier, out levelIdentifier))
@@ -38,7 +39,7 @@ public class ContributionsController : ControllerBase
             DescendingOrder = request.DescendingOrder,
             Limit = request.Limit,
         };
-        ContributionsPage contributionsPage = await requestDispatcher.DispatchAsync(query);
+        ContributionsPage contributionsPage = await requestDispatcher.DispatchAsync(query, cancellationToken);
         ContributionsPageResponse contributionsPageResponse = ContributionsPageMapper.Map(contributionsPage);
         return Ok(contributionsPageResponse);
     }
@@ -47,14 +48,15 @@ public class ContributionsController : ControllerBase
     [Authorize(Roles = UserRoles.Moderator)]
     public async Task<IActionResult> RevertContributions(
         [FromBody] RevertContributionsRequest request,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         RevertContributionsCommand command = new RevertContributionsCommand
         {
             UserSteamId = request.SteamId,
             RevertStartDate = request.RevertStartDate,
         };
-        await requestDispatcher.DispatchAsync(command);
+        await requestDispatcher.DispatchAsync(command, cancellationToken);
         return NoContent();
     }
 }
