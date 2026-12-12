@@ -74,6 +74,7 @@ Docker Compose (`compose.yaml`): Caddy reverse proxy, Postgres 18 (+ backups), m
 ## Conventions
 
 - Private fields are `_PascalCase`; library/Core code uses `.ConfigureAwait(false)`.
+- Lines are at most 140 characters long. Method headers are wrapped either once before the first parameter, or before every parameter; the closing parenthesis follows the last parameter. For other long lines, choose a sensible wrap or ask the user.
 - Commit messages follow Conventional Commits with a scope, e.g. `refactor(level-query): …`, `fix(change-level-tag): …`.
 - Create a commit after every logical change.
 - If a change or correction to an earlier step is requested or needed, amend the matching commit on the current working branch (or make a `fixup!` commit for it) instead of adding a separate correction commit.
