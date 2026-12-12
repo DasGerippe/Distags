@@ -41,10 +41,10 @@ public class ProgressiveTaggingStrategy<TProgressStrategy, TTagDeltaCalculator> 
         _Logger.LogDebug("Executing {strategy} with {calculator}...",
             nameof(ProgressiveTaggingStrategy<,>), typeof(TTagDeltaCalculator).Name);
 
-        CursorState state = await _StateStore.GetStateAsync<CursorState>(_StateKey).ConfigureAwait(false);
+        CursorState state = await _StateStore.GetStateAsync<CursorState>(_StateKey, cancellationToken).ConfigureAwait(false);
 
         AutoTaggerLevelsQuery levelsQuery = _ProgressStrategy.GetLevelsQuery(state.Cursor);
-        List<LevelDto> levels = await _RequestDispatcher.DispatchAsync(levelsQuery).ConfigureAwait(false);
+        List<LevelDto> levels = await _RequestDispatcher.DispatchAsync(levelsQuery, cancellationToken).ConfigureAwait(false);
 
         _Logger.LogDebug("Got {levelCount} levels to tag.", levels.Count);
 
@@ -59,14 +59,14 @@ public class ProgressiveTaggingStrategy<TProgressStrategy, TTagDeltaCalculator> 
 
                 TagDelta tagDelta = await _TagDeltaCalculator.CalculateTagDeltaAsync(level, cancellationToken)
                     .ConfigureAwait(false);
-                await _TagChanger.ApplyTagDeltaAsync(level, tagDelta).ConfigureAwait(false);
+                await _TagChanger.ApplyTagDeltaAsync(level, tagDelta, cancellationToken).ConfigureAwait(false);
 
                 state.Cursor = _ProgressStrategy.UpdateCursor(state.Cursor, level);
             }
         }
         finally
         {
-            await _StateStore.SetStateAsync(_StateKey, state).ConfigureAwait(false);
+            await _StateStore.SetStateAsync(_StateKey, state, CancellationToken.None).ConfigureAwait(false);
         }
     }
 }

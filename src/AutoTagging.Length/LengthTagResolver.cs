@@ -1,6 +1,6 @@
 namespace AutoTagging.Length;
 
-public class LengthTagResolver
+public static class LengthTagResolver
 {
     private static readonly LengthTagInterval[] LengthTagIntervals =
     [
@@ -18,15 +18,5 @@ public class LengthTagResolver
     public static LengthTagInterval GetLengthTagInterval(TimeSpan length)
     {
         return LengthTagIntervals.First(lengthTagInterval => lengthTagInterval.Contains(length));
-    }
-
-    public static string GetLengthTag(TimeSpan length)
-    {
-        return LengthTagIntervals.First(lengthTagInterval => lengthTagInterval.Contains(length)).TagName;
-    }
-
-    public static string GetWrLengthTag(TimeSpan length)
-    {
-        return $"wr-{GetLengthTag(length)}";
     }
 }

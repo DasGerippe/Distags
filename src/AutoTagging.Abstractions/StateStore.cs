@@ -15,29 +15,29 @@ public class StateStore
         _RequestDispatcher = requestDispatcher;
     }
 
-    public async Task<TState> GetStateAsync<TState>(string stateKey)
+    public async Task<TState> GetStateAsync<TState>(string stateKey, CancellationToken cancellationToken = default)
         where TState : class, new()
     {
         AutoTaggerStateObjectQuery query = AutoTaggerStateObjectQuery.Create<TState>(_AutoTaggerInfo.Guid, stateKey);
         try
         {
-            return await _RequestDispatcher.DispatchAsync(query).ConfigureAwait(false) as TState ?? new TState();
+            return await _RequestDispatcher.DispatchAsync(query, cancellationToken).ConfigureAwait(false) as TState ?? new TState();
         }
-        catch
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             return new TState();
         }
     }
 
-    public async Task SetStateAsync<TState>(string stateKey, TState? state)
+    public async Task SetStateAsync<TState>(string stateKey, TState? state, CancellationToken cancellationToken = default)
         where TState : class, new()
     {
         SetAutoTaggerStateObjectCommand command = SetAutoTaggerStateObjectCommand.Create(_AutoTaggerInfo.Guid, stateKey, state);
         try
         {
-            await _RequestDispatcher.DispatchAsync(command).ConfigureAwait(false);
+            await _RequestDispatcher.DispatchAsync(command, cancellationToken).ConfigureAwait(false);
         }
-        catch
+        catch (Exception) when (!cancellationToken.IsCancellationRequested)
         {
             // ignored
         }

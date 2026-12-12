@@ -39,7 +39,7 @@ public class AutoTaggerBackgroundService : BackgroundService
 
                 await autoTaggerHost.ExecuteAsync(autoTagger, stoppingToken);
             }
-            catch (OperationCanceledException)
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 break;
             }

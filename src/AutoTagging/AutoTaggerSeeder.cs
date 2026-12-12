@@ -27,7 +27,7 @@ public class AutoTaggerSeeder
                 Guid = autoTagger.Guid,
                 Name = autoTagger.Name,
             };
-            await _RequestDispatcher.DispatchAsync(command).ConfigureAwait(false);
+            await _RequestDispatcher.DispatchAsync(command, cancellationToken).ConfigureAwait(false);
         }
     }
 }

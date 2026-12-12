@@ -35,22 +35,27 @@ public class MaxterCsvImporterStrategy : ITaggingStrategy
 
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {
-        MaxterCsvImporterState state = await _StateStore.GetStateAsync<MaxterCsvImporterState>(StateKey).ConfigureAwait(false);
+        MaxterCsvImporterState state = await _StateStore.GetStateAsync<MaxterCsvImporterState>(StateKey, cancellationToken).ConfigureAwait(false);
 
-        List<LevelDto> levels = await _RequestDispatcher.DispatchAsync(new AutoTaggerLevelsQuery()).ConfigureAwait(false);
+        List<LevelDto> levels = await _RequestDispatcher.DispatchAsync(new AutoTaggerLevelsQuery(), cancellationToken).ConfigureAwait(false);
 
-        foreach (LevelDto level in levels)
+        try
         {
-            _Logger.LogDebug("Calculating tag delta for {levelType} level {levelName} with {autoTagger}...",
-                level.Type, level.Name, _AutoTaggerInfo.Name);
+            foreach (LevelDto level in levels)
+            {
+                _Logger.LogDebug("Calculating tag delta for {levelType} level {levelName} with {autoTagger}...",
+                    level.Type, level.Name, _AutoTaggerInfo.Name);
 
-            TagDelta tagDelta = _TagDeltaCalculator.CalculateTagDelta(level, state.AppliedTagsLog);
-            await _TagChanger.ApplyTagDeltaAsync(level, tagDelta).ConfigureAwait(false);
+                TagDelta tagDelta = _TagDeltaCalculator.CalculateTagDelta(level, state.AppliedTagsLog);
+                await _TagChanger.ApplyTagDeltaAsync(level, tagDelta, cancellationToken).ConfigureAwait(false);
 
-            UpdateAppliedTagsLog(state.AppliedTagsLog, level, tagDelta);
+                UpdateAppliedTagsLog(state.AppliedTagsLog, level, tagDelta);
+            }
         }
-
-        await _StateStore.SetStateAsync(StateKey, state).ConfigureAwait(false);
+        finally
+        {
+            await _StateStore.SetStateAsync(StateKey, state, CancellationToken.None).ConfigureAwait(false);
+        }
     }
 
     private void UpdateAppliedTagsLog(Dictionary<long, List<string>> appliedTagsLog, LevelDto level, TagDelta tagDelta)

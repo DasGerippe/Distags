@@ -4,6 +4,8 @@ public class LengthTagInterval
 {
     public string TagName { get; }
 
+    public string WrTagName => $"wr-{TagName}";
+
     public TimeSpan MinTime { get; }
 
     public TimeSpan MaxTime { get; }
