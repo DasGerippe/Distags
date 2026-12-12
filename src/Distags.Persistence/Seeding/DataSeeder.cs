@@ -30,15 +30,15 @@ internal class DataSeeder
     public async Task SeedAsync(DbContext context, bool dataStoreChanged, CancellationToken cancellationToken)
     {
         await _TagSeeder.SeedGroupsAndTagsAsync(context, cancellationToken).ConfigureAwait(false);
-        await SeedOfficialLevelsAsync().ConfigureAwait(false);
+        await SeedOfficialLevelsAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task SeedOfficialLevelsAsync()
+    private async Task SeedOfficialLevelsAsync(CancellationToken cancellationToken = default)
     {
         ImportOfficialLevelsCommand importOfficialLevelsCommand = new ImportOfficialLevelsCommand
         {
             ScrapedOfficialLevels = _OfficialLevelsProvider.GetOfficialLevels(),
         };
-        await _RequestDispatcher.DispatchAsync(importOfficialLevelsCommand).ConfigureAwait(false);
+        await _RequestDispatcher.DispatchAsync(importOfficialLevelsCommand, cancellationToken).ConfigureAwait(false);
     }
 }
