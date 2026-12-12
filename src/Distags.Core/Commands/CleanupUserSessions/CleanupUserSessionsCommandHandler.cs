@@ -15,7 +15,7 @@ public class CleanupUserSessionsCommandHandler : ICommandHandler<CleanupUserSess
         _Logger = logger;
     }
 
-    public async Task HandleAsync(CleanupUserSessionsCommand command)
+    public async Task HandleAsync(CleanupUserSessionsCommand command, CancellationToken cancellationToken = default)
     {
         _Logger.LogDebug("Performing session cleanup.");
 
@@ -23,13 +23,13 @@ public class CleanupUserSessionsCommandHandler : ICommandHandler<CleanupUserSess
 
         List<UserSession> deprecatedSessions = await _DbContext.Set<UserSession>()
             .Where(session => session.LastSeenOn < cutOffDate)
-            .ToListAsync()
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         _Logger.LogDebug("Found {sessionCount} deprecated sessions for cleanup.", deprecatedSessions.Count);
 
         _DbContext.RemoveRange(deprecatedSessions);
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         _Logger.LogDebug("Deleted deprecated sessions.");
     }

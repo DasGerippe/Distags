@@ -13,18 +13,18 @@ public class DeleteUserSessionCommandHandler : ICommandHandler<DeleteUserSession
         _DbContext = dbContext;
     }
 
-    public async Task<DeleteUserSessionResult> HandleAsync(DeleteUserSessionCommand command)
+    public async Task<DeleteUserSessionResult> HandleAsync(DeleteUserSessionCommand command, CancellationToken cancellationToken = default)
     {
         UserSession? userSession = await _DbContext.Set<UserSession>()
             .Where(userSession => userSession.Token == command.SessionToken)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (userSession == null)
             return new UnknownUserSessionError(command.SessionToken);
 
         _DbContext.Remove(userSession);
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Success.Instance;
     }

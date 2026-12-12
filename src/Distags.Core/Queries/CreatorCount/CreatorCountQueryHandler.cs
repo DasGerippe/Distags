@@ -12,8 +12,8 @@ public class CreatorCountQueryHandler : IQueryHandler<CreatorCountQuery, long>
         _DbContext = dbContext;
     }
 
-    public Task<long> HandleAsync(CreatorCountQuery query)
+    public Task<long> HandleAsync(CreatorCountQuery query, CancellationToken cancellationToken = default)
     {
-        return _DbContext.Set<Creator>().LongCountAsync();
+        return _DbContext.Set<Creator>().LongCountAsync(cancellationToken);
     }
 }

@@ -15,7 +15,7 @@ public class ContributionCreatedBroadcastingEventHandler : IAppEventHandler<Cont
         _ContributionHub = contributionHub;
     }
 
-    public async Task HandleAsync(ContributionCreatedEvent appEvent)
+    public async Task HandleAsync(ContributionCreatedEvent appEvent, CancellationToken cancellationToken = default)
     {
         ContributionResponse contributionForModerators = ContributionMapper.Map(appEvent.Contribution);
         ContributionResponse contributionForUsers = ContributionMapper.Map(appEvent.AnonymizedContribution);

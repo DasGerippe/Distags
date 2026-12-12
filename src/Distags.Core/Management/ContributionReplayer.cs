@@ -33,21 +33,21 @@ public class ContributionReplayer
         _EventQueue = eventQueue;
     }
 
-    public async Task ReplayContributionsAsync(long levelId)
+    public async Task ReplayContributionsAsync(long levelId, CancellationToken cancellationToken = default)
     {
         await _SequentialLevelActionExecutor.ExecuteSequentialForLevelAsync(levelId, async () =>
         {
             Level level = await _DbContext.Set<Level>()
                 .Include(level => level.Tags)
-                .FirstAsync(level => level.Id == levelId)
+                .FirstAsync(level => level.Id == levelId, cancellationToken)
                 .ConfigureAwait(false);
 
-            List<Contribution> contributions = await GetAllContributionsForLevelAsync(levelId).ConfigureAwait(false);
-            await ReplayContributionsAsync(level, contributions).ConfigureAwait(false);
-        }).ConfigureAwait(false);
+            List<Contribution> contributions = await GetAllContributionsForLevelAsync(levelId, cancellationToken).ConfigureAwait(false);
+            await ReplayContributionsAsync(level, contributions, cancellationToken).ConfigureAwait(false);
+        }, cancellationToken).ConfigureAwait(false);
     }
 
-    private Task<List<Contribution>> GetAllContributionsForLevelAsync(long levelId)
+    private Task<List<Contribution>> GetAllContributionsForLevelAsync(long levelId, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<Contribution>()
             .Include(contribution => contribution.Tag.LogicGroup!.Tags)
@@ -55,15 +55,16 @@ public class ContributionReplayer
                 !contribution.IsReverted &&
                 contribution.LevelId == levelId)
             .OrderBy(contribution => contribution.ContributedOn)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
     }
 
-    private async Task ReplayContributionsAsync(Level level, List<Contribution> contributions)
+    private async Task ReplayContributionsAsync(
+        Level level, List<Contribution> contributions, CancellationToken cancellationToken = default)
     {
         List<Tag> originalTags = level.Tags.ToList();
         level.Tags.Clear();
 
-        IReadOnlyCollection<Tag> fallbackTags = await _FallbackTagProvider.GetFallbackTagsAsync().ConfigureAwait(false);
+        IReadOnlyCollection<Tag> fallbackTags = await _FallbackTagProvider.GetFallbackTagsAsync(cancellationToken).ConfigureAwait(false);
         level.Tags.AddRange(fallbackTags);
 
         foreach (Contribution contribution in contributions)
@@ -75,7 +76,7 @@ public class ContributionReplayer
             contribution.Changes = result.IsSuccess ? result.Value : [];
         }
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         EnqueueLevelTagsChangedEvent(level, originalTags);
     }

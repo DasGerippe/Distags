@@ -11,23 +11,23 @@ public class LevelFactory
         _FallbackTagProvider = fallbackTagProvider;
     }
 
-    public async Task<OfficialLevel> CreateOfficialLevelAsync()
+    public async Task<OfficialLevel> CreateOfficialLevelAsync(CancellationToken cancellationToken = default)
     {
         OfficialLevel officialLevel = new OfficialLevel();
-        await InitializeLevelAsync(officialLevel).ConfigureAwait(false);
+        await InitializeLevelAsync(officialLevel, cancellationToken).ConfigureAwait(false);
         return officialLevel;
     }
 
-    public async Task<WorkshopLevel> CreateWorkshopLevelAsync()
+    public async Task<WorkshopLevel> CreateWorkshopLevelAsync(CancellationToken cancellationToken = default)
     {
         WorkshopLevel workshopLevel = new WorkshopLevel();
-        await InitializeLevelAsync(workshopLevel).ConfigureAwait(false);
+        await InitializeLevelAsync(workshopLevel, cancellationToken).ConfigureAwait(false);
         return workshopLevel;
     }
 
-    private async Task InitializeLevelAsync(Level level)
+    private async Task InitializeLevelAsync(Level level, CancellationToken cancellationToken = default)
     {
-        IReadOnlyCollection<Tag> fallbackTags = await _FallbackTagProvider.GetFallbackTagsAsync().ConfigureAwait(false);
+        IReadOnlyCollection<Tag> fallbackTags = await _FallbackTagProvider.GetFallbackTagsAsync(cancellationToken).ConfigureAwait(false);
         level.Tags.AddRange(fallbackTags);
     }
 }

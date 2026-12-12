@@ -12,11 +12,11 @@ public class CreateOrUpdateAutoTaggerCommandHandler : ICommandHandler<CreateOrUp
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(CreateOrUpdateAutoTaggerCommand command)
+    public async Task HandleAsync(CreateOrUpdateAutoTaggerCommand command, CancellationToken cancellationToken = default)
     {
         AutoTagger? autoTagger = await _DbContext.Set<AutoTagger>()
             .Where(autoTagger => autoTagger.Guid == command.Guid)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (autoTagger == null)
@@ -34,6 +34,6 @@ public class CreateOrUpdateAutoTaggerCommandHandler : ICommandHandler<CreateOrUp
         if (command.LastRunOn.HasValue)
             autoTagger.LastRunOn = command.LastRunOn.Value;
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

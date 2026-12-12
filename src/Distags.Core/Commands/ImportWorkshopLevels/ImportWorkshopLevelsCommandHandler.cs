@@ -15,26 +15,26 @@ public class ImportWorkshopLevelsCommandHandler : ICommandHandler<ImportWorkshop
         _LevelFactory = levelFactory;
     }
 
-    public async Task HandleAsync(ImportWorkshopLevelsCommand command)
+    public async Task HandleAsync(ImportWorkshopLevelsCommand command, CancellationToken cancellationToken = default)
     {
         IEnumerable<long> scrapedWorkshopIds = command.ScrapedWorkshopLevels.Select(scrapedWorkshopLevel => scrapedWorkshopLevel.WorkshopId);
         Dictionary<long, WorkshopLevel> existingLevels = await _DbContext.Set<WorkshopLevel>()
             .Where(workshopLevel => scrapedWorkshopIds.Contains(workshopLevel.WorkshopId))
-            .ToDictionaryAsync(workshopLevel => workshopLevel.WorkshopId)
+            .ToDictionaryAsync(workshopLevel => workshopLevel.WorkshopId, cancellationToken)
             .ConfigureAwait(false);
 
         foreach (ScrapedWorkshopLevel scrapedWorkshopLevel in command.ScrapedWorkshopLevels)
         {
             if (!existingLevels.TryGetValue(scrapedWorkshopLevel.WorkshopId, out WorkshopLevel? workshopLevel))
             {
-                workshopLevel = await _LevelFactory.CreateWorkshopLevelAsync().ConfigureAwait(false);
+                workshopLevel = await _LevelFactory.CreateWorkshopLevelAsync(cancellationToken).ConfigureAwait(false);
                 workshopLevel.WorkshopId = scrapedWorkshopLevel.WorkshopId;
                 _DbContext.Add(workshopLevel);
             }
             SetLevelProperties(workshopLevel, scrapedWorkshopLevel);
         }
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private void SetLevelProperties(WorkshopLevel workshopLevel, ScrapedWorkshopLevel scrapedWorkshopLevel)

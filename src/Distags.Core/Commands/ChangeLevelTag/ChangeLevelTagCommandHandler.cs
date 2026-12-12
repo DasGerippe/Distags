@@ -38,20 +38,20 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         _AppEventQueue = appEventQueue;
     }
 
-    public async Task<ChangeLevelTagResult> HandleAsync(ChangeLevelTagCommand command)
+    public async Task<ChangeLevelTagResult> HandleAsync(ChangeLevelTagCommand command, CancellationToken cancellationToken = default)
     {
-        long? levelId = await GetLevelIdAsync(command.LevelIdentifier).ConfigureAwait(false);
+        long? levelId = await GetLevelIdAsync(command.LevelIdentifier, cancellationToken).ConfigureAwait(false);
         if (levelId == null)
             return new UnknownLevelError(command.LevelIdentifier);
 
-        Tag? tag = await GetTagAsync(command.TagName).ConfigureAwait(false);
+        Tag? tag = await GetTagAsync(command.TagName, cancellationToken).ConfigureAwait(false);
         if (tag == null)
             return new UnknownTagError(command.TagName);
 
         User? user = null;
         if (command.UserSteamId != null)
         {
-            user = await GetUserAsync(command.UserSteamId.Value).ConfigureAwait(false);
+            user = await GetUserAsync(command.UserSteamId.Value, cancellationToken).ConfigureAwait(false);
             if (user == null)
                 return new UnknownUserError(command.UserSteamId.Value);
         }
@@ -59,19 +59,20 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         AutoTagger? autoTagger = null;
         if (command.AutoTaggerGuid != null)
         {
-            autoTagger = await GetAutoTaggerAsync(command.AutoTaggerGuid.Value).ConfigureAwait(false);
+            autoTagger = await GetAutoTaggerAsync(command.AutoTaggerGuid.Value, cancellationToken).ConfigureAwait(false);
             if (autoTagger == null)
                 return new UnknownAutoTaggerError(command.AutoTaggerGuid.Value);
         }
 
-        ChangeLevelTagResult allowedResult = await CheckTagChangeAllowedAsync(user, autoTagger, tag).ConfigureAwait(false);
+        ChangeLevelTagResult allowedResult = await CheckTagChangeAllowedAsync(user, autoTagger, tag, cancellationToken).ConfigureAwait(false);
         if (allowedResult is not Success)
             return allowedResult;
 
         LevelTagChangeOutcome outcome = await _SequentialLevelActionExecutor
             .ExecuteSequentialForLevelAsync(
                 levelId.Value,
-                () => ChangeLevelTagAsync(command, levelId.Value, tag, user, autoTagger))
+                () => ChangeLevelTagAsync(command, levelId.Value, tag, user, autoTagger, cancellationToken),
+                cancellationToken)
             .ConfigureAwait(false);
 
         switch (outcome)
@@ -92,63 +93,64 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         }
     }
 
-    private Task<long?> GetLevelIdAsync(LevelIdentifierDto levelIdentifier)
+    private Task<long?> GetLevelIdAsync(LevelIdentifierDto levelIdentifier, CancellationToken cancellationToken = default)
     {
         return levelIdentifier switch
         {
-            OfficialLevelIdentifierDto official => GetOfficialLevelIdAsync(official.Slug),
-            WorkshopLevelIdentifierDto workshop => GetWorkshopLevelIdAsync(workshop.WorkshopId),
+            OfficialLevelIdentifierDto official => GetOfficialLevelIdAsync(official.Slug, cancellationToken),
+            WorkshopLevelIdentifierDto workshop => GetWorkshopLevelIdAsync(workshop.WorkshopId, cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(levelIdentifier)),
         };
     }
 
-    private Task<long?> GetOfficialLevelIdAsync(string slug)
+    private Task<long?> GetOfficialLevelIdAsync(string slug, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<OfficialLevel>()
             .Where(level => level.Slug == slug)
             .Select(level => (long?)level.Id)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private Task<long?> GetWorkshopLevelIdAsync(long workshopId)
+    private Task<long?> GetWorkshopLevelIdAsync(long workshopId, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<WorkshopLevel>()
             .Where(level => level.WorkshopId == workshopId)
             .Select(level => (long?)level.Id)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private Task<Level?> GetLevelAsync(long levelId)
+    private Task<Level?> GetLevelAsync(long levelId, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<Level>()
             .Include(level => ((WorkshopLevel)level).Creator)
             .Include(level => level.Tags)
             .Where(level => level.Id == levelId)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private Task<Tag?> GetTagAsync(string tagName)
+    private Task<Tag?> GetTagAsync(string tagName, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<Tag>()
             .Include(tag => tag.LogicGroup!.Tags)
-            .FirstOrDefaultAsync(tag => tag.Name == tagName);
+            .FirstOrDefaultAsync(tag => tag.Name == tagName, cancellationToken);
     }
 
-    private Task<User?> GetUserAsync(long userSteamId)
+    private Task<User?> GetUserAsync(long userSteamId, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<User>()
             .Where(user => user.SteamId == userSteamId)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private Task<AutoTagger?> GetAutoTaggerAsync(Guid autoTaggerGuid)
+    private Task<AutoTagger?> GetAutoTaggerAsync(Guid autoTaggerGuid, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<AutoTagger>()
             .Where(autoTagger => autoTagger.Guid == autoTaggerGuid)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
-    private async Task<ChangeLevelTagResult> CheckTagChangeAllowedAsync(User? user, AutoTagger? autoTagger, Tag tag)
+    private async Task<ChangeLevelTagResult> CheckTagChangeAllowedAsync(
+        User? user, AutoTagger? autoTagger, Tag tag, CancellationToken cancellationToken = default)
     {
         if (user?.IsBanned == true)
             return new UserBannedError(user.SteamId!.Value);
@@ -165,7 +167,7 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
             !user.Roles.Contains(Constants.UserRoles.Moderator);
         if (isMaintenanceAffectedUser)
         {
-            bool isMaintenanceActive = await _MaintenanceManager.GetSettingValueAsync().ConfigureAwait(false);
+            bool isMaintenanceActive = await _MaintenanceManager.GetSettingValueAsync(cancellationToken).ConfigureAwait(false);
             if (isMaintenanceActive)
                 return new MaintenanceActiveError();
         }
@@ -178,9 +180,10 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
         long levelId,
         Tag tag,
         User? user,
-        AutoTagger? autoTagger)
+        AutoTagger? autoTagger,
+        CancellationToken cancellationToken = default)
     {
-        Level? level = await GetLevelAsync(levelId).ConfigureAwait(false);
+        Level? level = await GetLevelAsync(levelId, cancellationToken).ConfigureAwait(false);
         if (level == null)
             return new UnknownLevelError(command.LevelIdentifier);
 
@@ -195,7 +198,7 @@ public class ChangeLevelTagCommandHandler : ICommandHandler<ChangeLevelTagComman
             _ContributionManager.CreateContribution(level, tag, user, autoTagger, command.Action, changeResult.Value);
 
         _DbContext.Add(contribution);
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return contribution;
     }

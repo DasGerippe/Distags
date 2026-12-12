@@ -14,11 +14,11 @@ public class AutoTaggersQueryHandler : IQueryHandler<AutoTaggersQuery, List<Auto
         _DbContext = dbContext;
     }
 
-    public async Task<List<AutoTaggerDto>> HandleAsync(AutoTaggersQuery query)
+    public async Task<List<AutoTaggerDto>> HandleAsync(AutoTaggersQuery query, CancellationToken cancellationToken = default)
     {
         return await _DbContext.Set<AutoTagger>()
             .SelectDto()
-            .ToListAsync()
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 }

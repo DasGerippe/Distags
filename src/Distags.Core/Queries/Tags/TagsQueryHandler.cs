@@ -14,13 +14,13 @@ public class TagsQueryHandler : IQueryHandler<TagsQuery, List<TagDto>>
         _DbContext = dbContext;
     }
 
-    public async Task<List<TagDto>> HandleAsync(TagsQuery query)
+    public async Task<List<TagDto>> HandleAsync(TagsQuery query, CancellationToken cancellationToken = default)
     {
         return await _DbContext.Set<Tag>()
             .OrderBy(tag => tag.DisplayGroup.Position)
             .ThenBy(tag => tag.Position)
             .SelectDto()
-            .ToListAsync()
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 }

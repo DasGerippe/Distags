@@ -13,11 +13,11 @@ public class AutoTaggerStateObjectQueryHandler : IQueryHandler<AutoTaggerStateOb
         _DbContext = dbContext;
     }
 
-    public async Task<object?> HandleAsync(AutoTaggerStateObjectQuery query)
+    public async Task<object?> HandleAsync(AutoTaggerStateObjectQuery query, CancellationToken cancellationToken = default)
     {
         AutoTaggerState? state = await _DbContext.Set<AutoTaggerState>()
             .Where(state => state.AutoTagger.Guid == query.AutoTaggerGuid && state.Key == query.StateKey)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return state?.Value == null

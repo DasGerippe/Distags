@@ -27,7 +27,7 @@ public class AutoTaggerLevelsQueryHandler : IQueryHandler<AutoTaggerLevelsQuery,
         _LevelSorterFactory = levelSorterFactory;
     }
 
-    public async Task<List<LevelDto>> HandleAsync(AutoTaggerLevelsQuery query)
+    public async Task<List<LevelDto>> HandleAsync(AutoTaggerLevelsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<Level> levelQuery = _DbContext.Set<Level>();
 
@@ -42,7 +42,7 @@ public class AutoTaggerLevelsQueryHandler : IQueryHandler<AutoTaggerLevelsQuery,
 
         List<LevelDto> levelDtos = await levelQuery
             .SelectDto()
-            .ToListAsync().ConfigureAwait(false);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         return levelDtos;
     }

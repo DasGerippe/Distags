@@ -17,9 +17,9 @@ public abstract class SettingManager<TValue>
         _DbContext = dbContext;
     }
 
-    public virtual async Task SetSettingValueAsync(TValue value)
+    public virtual async Task SetSettingValueAsync(TValue value, CancellationToken cancellationToken = default)
     {
-        Setting? setting = await LoadSetting().ConfigureAwait(false);
+        Setting? setting = await LoadSetting(cancellationToken).ConfigureAwait(false);
         if (setting == null)
         {
             setting = new Setting { Key = SettingKey };
@@ -28,12 +28,12 @@ public abstract class SettingManager<TValue>
 
         setting.Value = JsonSerializer.Serialize(value);
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public virtual async Task<TValue?> GetSettingValueAsync()
+    public virtual async Task<TValue?> GetSettingValueAsync(CancellationToken cancellationToken = default)
     {
-        Setting? setting = await LoadSetting().ConfigureAwait(false);
+        Setting? setting = await LoadSetting(cancellationToken).ConfigureAwait(false);
         if (setting == null)
             return DefaultValue;
 
@@ -41,8 +41,8 @@ public abstract class SettingManager<TValue>
         return value;
     }
 
-    private Task<Setting?> LoadSetting()
+    private Task<Setting?> LoadSetting(CancellationToken cancellationToken = default)
     {
-        return _DbContext.Set<Setting>().FirstOrDefaultAsync(setting => setting.Key == SettingKey);
+        return _DbContext.Set<Setting>().FirstOrDefaultAsync(setting => setting.Key == SettingKey, cancellationToken);
     }
 }

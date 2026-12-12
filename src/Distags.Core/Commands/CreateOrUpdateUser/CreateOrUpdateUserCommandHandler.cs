@@ -15,25 +15,26 @@ public class CreateOrUpdateUserCommandHandler : ICommandHandler<CreateOrUpdateUs
         _Settings = settings;
     }
 
-    public async Task HandleAsync(CreateOrUpdateUserCommand command)
+    public async Task HandleAsync(CreateOrUpdateUserCommand command, CancellationToken cancellationToken = default)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.SteamId)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (user == null)
-            user = await CreateUserAsync(command.SteamId, command.SteamName, command.SteamAvatarHash).ConfigureAwait(false);
+            user = await CreateUserAsync(command.SteamId, command.SteamName, command.SteamAvatarHash, cancellationToken).ConfigureAwait(false);
         else
             UpdateUser(user, command.SteamName, command.SteamAvatarHash);
 
         if (_Settings.AdministratorSteamIds.Contains(command.SteamId) && !user.Roles.Contains(Constants.UserRoles.Administrator))
             user.Roles.Add(Constants.UserRoles.Administrator);
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task<User> CreateUserAsync(long steamId, string? steamName, string? steamAvatarHash)
+    private async Task<User> CreateUserAsync(
+        long steamId, string? steamName, string? steamAvatarHash, CancellationToken cancellationToken = default)
     {
         User user = new User
         {
@@ -44,7 +45,7 @@ public class CreateOrUpdateUserCommandHandler : ICommandHandler<CreateOrUpdateUs
 
         UserBan? userBan = await _DbContext.Set<UserBan>()
             .Where(userBan => userBan.SteamId == steamId)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (userBan != null)

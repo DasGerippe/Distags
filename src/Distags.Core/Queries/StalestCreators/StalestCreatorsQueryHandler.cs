@@ -12,7 +12,7 @@ public class StalestCreatorsQueryHandler : IQueryHandler<StalestCreatorsQuery, L
         _DbContext = dbContext;
     }
 
-    public Task<List<long>> HandleAsync(StalestCreatorsQuery query)
+    public Task<List<long>> HandleAsync(StalestCreatorsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<Creator> queryable = _DbContext.Set<Creator>()
             .OrderBy(creator => creator.CachedOn);
@@ -20,6 +20,6 @@ public class StalestCreatorsQueryHandler : IQueryHandler<StalestCreatorsQuery, L
         if (query.Limit != null)
             queryable = queryable.Take(query.Limit.Value);
 
-        return queryable.Select(creator => creator.Id).ToListAsync();
+        return queryable.Select(creator => creator.Id).ToListAsync(cancellationToken);
     }
 }

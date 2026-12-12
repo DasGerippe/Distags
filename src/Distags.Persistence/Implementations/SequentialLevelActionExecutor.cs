@@ -13,9 +13,9 @@ public class SequentialLevelActionExecutor : ISequentialLevelActionExecutor
         _DbContext = dbContext;
     }
 
-    public async Task ExecuteSequentialForLevelAsync(long levelId, Func<Task> action)
+    public async Task ExecuteSequentialForLevelAsync(long levelId, Func<Task> action, CancellationToken cancellationToken = default)
     {
-        await using IDbContextTransaction transaction = await _DbContext.Database.BeginTransactionAsync().ConfigureAwait(false);
+        await using IDbContextTransaction transaction = await _DbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
         await _DbContext.Database
             .ExecuteSqlAsync(
@@ -24,17 +24,19 @@ public class SequentialLevelActionExecutor : ISequentialLevelActionExecutor
                 from level_locks
                 where level_id = {levelId}
                 for update
-                """)
+                """,
+                cancellationToken)
             .ConfigureAwait(false);
 
         await action().ConfigureAwait(false);
 
-        await transaction.CommitAsync().ConfigureAwait(false);
+        await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
     }
 
-    public async Task<TResult> ExecuteSequentialForLevelAsync<TResult>(long levelId, Func<Task<TResult>> action)
+    public async Task<TResult> ExecuteSequentialForLevelAsync<TResult>(
+        long levelId, Func<Task<TResult>> action, CancellationToken cancellationToken = default)
     {
-        await using IDbContextTransaction transaction = await _DbContext.Database.BeginTransactionAsync().ConfigureAwait(false);
+        await using IDbContextTransaction transaction = await _DbContext.Database.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
 
         await _DbContext.Database
             .ExecuteSqlAsync(
@@ -43,12 +45,13 @@ public class SequentialLevelActionExecutor : ISequentialLevelActionExecutor
                  from level_locks
                  where level_id = {levelId}
                  for update
-                 """)
+                 """,
+                cancellationToken)
             .ConfigureAwait(false);
 
         TResult result = await action().ConfigureAwait(false);
 
-        await transaction.CommitAsync().ConfigureAwait(false);
+        await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
 
         return result;
     }

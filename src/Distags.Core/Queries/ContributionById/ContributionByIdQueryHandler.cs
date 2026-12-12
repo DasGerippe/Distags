@@ -14,7 +14,7 @@ public class ContributionByIdQueryHandler : IQueryHandler<ContributionByIdQuery,
         _DbContext = dbContext;
     }
 
-    public async Task<ContributionDto?> HandleAsync(ContributionByIdQuery query)
+    public async Task<ContributionDto?> HandleAsync(ContributionByIdQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<Contribution> contributions = _DbContext.Set<Contribution>()
             .Where(contribution => contribution.Id == query.ContributionId);
@@ -23,7 +23,7 @@ public class ContributionByIdQueryHandler : IQueryHandler<ContributionByIdQuery,
             ? contributions.SelectDto()
             : contributions.SelectAnonymizedDto();
 
-        ContributionDto? contributionDto = await contributionDtos.FirstOrDefaultAsync().ConfigureAwait(false);
+        ContributionDto? contributionDto = await contributionDtos.FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         return contributionDto;
     }
 }

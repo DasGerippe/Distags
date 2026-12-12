@@ -24,7 +24,7 @@ public class BrowseLevelsQueryHandler : IQueryHandler<BrowseLevelsQuery, LevelsP
         _LevelSorterFactory = levelSorterFactory;
     }
 
-    public async Task<LevelsPage> HandleAsync(BrowseLevelsQuery query)
+    public async Task<LevelsPage> HandleAsync(BrowseLevelsQuery query, CancellationToken cancellationToken = default)
     {
         LevelsPage levelsPage = new LevelsPage
         {
@@ -37,7 +37,7 @@ public class BrowseLevelsQueryHandler : IQueryHandler<BrowseLevelsQuery, LevelsP
         IQueryableFilter<Level> levelFilter = _LevelFilterFactory.GetQueryableFilter(query.FilterParameters);
         levels = levelFilter.Filter(levels);
 
-        levelsPage.TotalLevels = await levels.CountAsync().ConfigureAwait(false);
+        levelsPage.TotalLevels = await levels.CountAsync(cancellationToken).ConfigureAwait(false);
         if (levelsPage.TotalLevels == 0)
             return levelsPage;
 
@@ -56,7 +56,7 @@ public class BrowseLevelsQueryHandler : IQueryHandler<BrowseLevelsQuery, LevelsP
 
         List<LevelDto> levelDtos = await levels
             .SelectDto()
-            .ToListAsync()
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         levelsPage.Levels = levelDtos;

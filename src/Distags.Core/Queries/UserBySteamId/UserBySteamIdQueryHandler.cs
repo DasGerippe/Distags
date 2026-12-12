@@ -14,12 +14,12 @@ public class UserBySteamIdQueryHandler : IQueryHandler<UserBySteamIdQuery, UserD
         _DbContext = dbContext;
     }
 
-    public async Task<UserDto?> HandleAsync(UserBySteamIdQuery query)
+    public async Task<UserDto?> HandleAsync(UserBySteamIdQuery query, CancellationToken cancellationToken = default)
     {
         return await _DbContext.Set<User>()
             .Where(user => user.SteamId == query.SteamId)
             .SelectDto()
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 }

@@ -18,10 +18,10 @@ public class ImportOfficialLevelsCommandHandler : ICommandHandler<ImportOfficial
         _SlugHelper = slugHelper;
     }
 
-    public async Task HandleAsync(ImportOfficialLevelsCommand command)
+    public async Task HandleAsync(ImportOfficialLevelsCommand command, CancellationToken cancellationToken = default)
     {
         Dictionary<string, OfficialLevel> dbOfficialLevels = await _DbContext.Set<OfficialLevel>()
-            .ToDictionaryAsync(officialLevel => officialLevel.Slug)
+            .ToDictionaryAsync(officialLevel => officialLevel.Slug, cancellationToken)
             .ConfigureAwait(false);
 
         foreach (ScrapedOfficialLevel scrapedOfficialLevel in command.ScrapedOfficialLevels)
@@ -30,14 +30,14 @@ public class ImportOfficialLevelsCommandHandler : ICommandHandler<ImportOfficial
 
             if (!dbOfficialLevels.TryGetValue(levelSlug, out OfficialLevel? officialLevel))
             {
-                officialLevel = await _LevelFactory.CreateOfficialLevelAsync().ConfigureAwait(false);
+                officialLevel = await _LevelFactory.CreateOfficialLevelAsync(cancellationToken).ConfigureAwait(false);
                 officialLevel.Slug = levelSlug;
                 _DbContext.Add(officialLevel);
             }
             SetLevelProperties(officialLevel, scrapedOfficialLevel);
         }
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private void SetLevelProperties(OfficialLevel officialLevel, ScrapedOfficialLevel scrapedOfficialLevel)

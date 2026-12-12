@@ -13,11 +13,11 @@ public class UnbanSteamIdCommandHandler : ICommandHandler<UnbanSteamIdCommand, U
         _DbContext = dbContext;
     }
 
-    public async Task<UnbanSteamIdResult> HandleAsync(UnbanSteamIdCommand command)
+    public async Task<UnbanSteamIdResult> HandleAsync(UnbanSteamIdCommand command, CancellationToken cancellationToken = default)
     {
         UserBan? userBan = await _DbContext.Set<UserBan>()
             .Where(userBan => userBan.SteamId == command.SteamId)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (userBan == null)
@@ -25,13 +25,13 @@ public class UnbanSteamIdCommandHandler : ICommandHandler<UnbanSteamIdCommand, U
 
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.SteamId)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         user?.IsBanned = false;
 
         _DbContext.Remove(userBan);
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Success.Instance;
     }

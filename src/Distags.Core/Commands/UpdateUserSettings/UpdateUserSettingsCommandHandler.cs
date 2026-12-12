@@ -13,11 +13,12 @@ public class UpdateUserSettingsCommandHandler : ICommandHandler<UpdateUserSettin
         _DbContext = dbContext;
     }
 
-    public async Task<UpdateUserSettingsResult> HandleAsync(UpdateUserSettingsCommand command)
+    public async Task<UpdateUserSettingsResult> HandleAsync(
+        UpdateUserSettingsCommand command, CancellationToken cancellationToken = default)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.SteamId)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (user == null)
@@ -29,7 +30,7 @@ public class UpdateUserSettingsCommandHandler : ICommandHandler<UpdateUserSettin
         if (command.IsAnonymous.HasValue)
             user.IsAnonymous = command.IsAnonymous.Value;
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Success.Instance;
     }
