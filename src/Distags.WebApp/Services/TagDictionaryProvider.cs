@@ -18,13 +18,13 @@ public class TagDictionaryProvider
 
     private async Task InitializeAsync()
     {
-        List<TagResponse> tags = await _TagProvider.GetResourceAsync();
+        List<TagResponse> tags = await _TagProvider.GetResourceAsync(CancellationToken.None);
         _TagDictionary = tags.ToDictionary(tag => tag.Name);
     }
 
-    public async Task<IReadOnlyDictionary<string, TagResponse>> GetTagDictionaryAsync()
+    public async Task<IReadOnlyDictionary<string, TagResponse>> GetTagDictionaryAsync(CancellationToken cancellationToken = default)
     {
-        await _InitializationTask.Value;
+        await _InitializationTask.Value.WaitAsync(cancellationToken);
         return _TagDictionary!;
     }
 }

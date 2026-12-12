@@ -27,7 +27,7 @@ public class TicketProcessingMiddleware
         try
         {
             string ticket = ticketValue.ToString();
-            ApiResult<SessionResponse> apiResult = await distagsApi.PostRedeemTicketAsync(ticket);
+            ApiResult<SessionResponse> apiResult = await distagsApi.PostRedeemTicketAsync(ticket, httpContext.RequestAborted);
             if (apiResult.IsSuccess)
             {
                 httpContext.Response.Cookies.Append(Constants.SessionTokenCookieName, apiResult.Value.Token, new CookieOptions
