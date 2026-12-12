@@ -30,9 +30,13 @@
         if (firstRender)
         {
             _ComponentReference = DotNetObjectReference.Create(this);
-            _JsInfiniteScrollModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/infinite-scroll.js");
-            _JsScrollObserver = await _JsInfiniteScrollModule.InvokeAsync<IJSObjectReference>(
-                "initialize", _ContainerEndElement, _ComponentReference);
+            try
+            {
+                _JsInfiniteScrollModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/infinite-scroll.js");
+                _JsScrollObserver = await _JsInfiniteScrollModule.InvokeAsync<IJSObjectReference>(
+                    "initialize", _ContainerEndElement, _ComponentReference);
+            }
+            catch (JSDisconnectedException) { }
         }
 
         await base.OnAfterRenderAsync(firstRender);

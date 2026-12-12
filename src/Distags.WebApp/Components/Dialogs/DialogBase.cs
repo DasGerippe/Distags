@@ -24,8 +24,12 @@ public abstract class DialogBase : ComponentBase, IAsyncDisposable
         {
             if (JsRuntime != null && DialogService != null)
             {
-                _BootstrapModalModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/bootstrap-modal.js");
-                DialogService.Register(this);
+                try
+                {
+                    _BootstrapModalModule = await JsRuntime.InvokeAsync<IJSObjectReference>("import", "./js/bootstrap-modal.js");
+                    DialogService.Register(this);
+                }
+                catch (JSDisconnectedException) { }
             }
         }
 
@@ -34,12 +38,24 @@ public abstract class DialogBase : ComponentBase, IAsyncDisposable
 
     protected ValueTask ShowAsync()
     {
-        return _BootstrapModalModule?.InvokeVoidAsync("showModal", $"#{ModalId}") ?? ValueTask.CompletedTask;
+        return InvokeModalFunctionAsync("showModal");
     }
 
     protected ValueTask HideAsync()
     {
-        return _BootstrapModalModule?.InvokeVoidAsync("hideModal", $"#{ModalId}") ?? ValueTask.CompletedTask;
+        return InvokeModalFunctionAsync("hideModal");
+    }
+
+    private async ValueTask InvokeModalFunctionAsync(string identifier)
+    {
+        if (_BootstrapModalModule == null)
+            return;
+
+        try
+        {
+            await _BootstrapModalModule.InvokeVoidAsync(identifier, $"#{ModalId}");
+        }
+        catch (JSDisconnectedException) { }
     }
 
     public async ValueTask DisposeAsync()

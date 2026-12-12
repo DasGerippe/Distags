@@ -13,6 +13,10 @@ public class HistoryManager
 
     public async Task ReplaceState(string url, CancellationToken cancellationToken = default)
     {
-        await _JsRuntime.InvokeVoidAsync("history.replaceState", cancellationToken, null, string.Empty, url);
+        try
+        {
+            await _JsRuntime.InvokeVoidAsync("history.replaceState", cancellationToken, null, string.Empty, url);
+        }
+        catch (JSDisconnectedException) { }
     }
 }
