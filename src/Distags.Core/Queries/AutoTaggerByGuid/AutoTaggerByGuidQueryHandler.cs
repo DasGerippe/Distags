@@ -14,12 +14,12 @@ public class AutoTaggerByGuidQueryHandler : IQueryHandler<AutoTaggerByGuidQuery,
         _DbContext = dbContext;
     }
 
-    public async Task<AutoTaggerDto?> HandleAsync(AutoTaggerByGuidQuery query)
+    public async Task<AutoTaggerDto?> HandleAsync(AutoTaggerByGuidQuery query, CancellationToken cancellationToken = default)
     {
         return await _DbContext.Set<AutoTagger>()
             .Where(autoTagger => autoTagger.Guid == query.AutoTaggerGuid)
             .SelectDto()
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 }

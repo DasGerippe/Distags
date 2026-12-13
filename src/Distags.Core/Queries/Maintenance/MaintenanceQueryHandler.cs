@@ -11,8 +11,8 @@ public class MaintenanceQueryHandler : IQueryHandler<MaintenanceQuery, bool>
         _MaintenanceManager = maintenanceManager;
     }
 
-    public Task<bool> HandleAsync(MaintenanceQuery query)
+    public Task<bool> HandleAsync(MaintenanceQuery query, CancellationToken cancellationToken = default)
     {
-        return _MaintenanceManager.GetSettingValueAsync();
+        return _MaintenanceManager.GetSettingValueAsync(cancellationToken);
     }
 }

@@ -23,10 +23,11 @@ public class LevelsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<LevelsPageResponse>> BrowseLevels(
         [FromQuery] BrowseLevelsRequest request,
-        [FromServices] IRequestDispatcher dispatcher)
+        [FromServices] IRequestDispatcher dispatcher,
+        CancellationToken cancellationToken = default)
     {
         BrowseLevelsQuery query = BrowseLevelsMapper.Map(request);
-        LevelsPage levelsPage = await dispatcher.DispatchAsync(query);
+        LevelsPage levelsPage = await dispatcher.DispatchAsync(query, cancellationToken);
         LevelsPageResponse levelsPageResponse = LevelsPageMapper.Map(levelsPage);
         return Ok(levelsPageResponse);
     }
@@ -35,10 +36,11 @@ public class LevelsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<LevelResponse>> GetLevel(
         [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
-        LevelDto? levelDto = await requestDispatcher.DispatchAsync(query);
+        LevelDto? levelDto = await requestDispatcher.DispatchAsync(query, cancellationToken);
         if (levelDto == null)
             return DistagsProblemResults.LevelNotFound(levelIdentifier);
 
@@ -49,10 +51,11 @@ public class LevelsController : ControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<string>>> GetLevelTags(
         [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         LevelByIdentifierQuery query = new LevelByIdentifierQuery { LevelIdentifier = levelIdentifier };
-        LevelDto? levelDto = await requestDispatcher.DispatchAsync(query);
+        LevelDto? levelDto = await requestDispatcher.DispatchAsync(query, cancellationToken);
         if (levelDto == null)
             return DistagsProblemResults.LevelNotFound(levelIdentifier);
 
@@ -64,7 +67,8 @@ public class LevelsController : ControllerBase
     public async Task<IActionResult> PutLevelTag(
         [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         string tagName,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         ChangeLevelTagCommand command = new ChangeLevelTagCommand
         {
@@ -73,7 +77,7 @@ public class LevelsController : ControllerBase
             UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
             Action = TagChangeAction.Add,
         };
-        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(command);
+        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return MapChangeLevelTagResult(result, Created);
     }
@@ -83,7 +87,8 @@ public class LevelsController : ControllerBase
     public async Task<IActionResult> DeleteLevelTag(
         [ModelBinder(typeof(LevelIdentifierModelBinder))] LevelIdentifierDto levelIdentifier,
         string tagName,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         ChangeLevelTagCommand command = new ChangeLevelTagCommand
         {
@@ -92,7 +97,7 @@ public class LevelsController : ControllerBase
             UserSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId),
             Action = TagChangeAction.Remove,
         };
-        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(command);
+        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return MapChangeLevelTagResult(result, NoContent);
     }

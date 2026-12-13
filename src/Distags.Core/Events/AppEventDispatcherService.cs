@@ -26,7 +26,7 @@ public class AppEventDispatcherService : BackgroundService
         {
             await foreach (IAppEvent appEvent in _AppEventQueue.DequeueAllAsync(stoppingToken).ConfigureAwait(false))
             {
-                await DispatchAsync(appEvent).ConfigureAwait(false);
+                await DispatchAsync(appEvent, stoppingToken).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException)
@@ -34,7 +34,7 @@ public class AppEventDispatcherService : BackgroundService
         }
     }
 
-    private async Task DispatchAsync(IAppEvent appEvent)
+    private async Task DispatchAsync(IAppEvent appEvent, CancellationToken cancellationToken = default)
     {
         IEnumerable<object?> appEventHandlers;
         using IServiceScope scope = _ServiceProvider.CreateScope();
@@ -57,7 +57,7 @@ public class AppEventDispatcherService : BackgroundService
 
             try
             {
-                await appEventHandler.HandleAsync((dynamic)appEvent).ConfigureAwait(false);
+                await appEventHandler.HandleAsync((dynamic)appEvent, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception ex)
             {

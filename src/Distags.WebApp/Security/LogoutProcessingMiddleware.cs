@@ -25,7 +25,7 @@ public class LogoutProcessingMiddleware
 
         try
         {
-            await PerformLogout(distagsApi, logoutValue.ToString());
+            await PerformLogout(distagsApi, logoutValue.ToString(), httpContext.RequestAborted);
             DeleteSessionTokenCookie(httpContext);
         }
         catch (HttpRequestException httpRequestEx) when (httpRequestEx.StatusCode == HttpStatusCode.Unauthorized)
@@ -44,12 +44,12 @@ public class LogoutProcessingMiddleware
         httpContext.Response.Redirect(redirectUrl);
     }
 
-    private Task PerformLogout(DistagsApiClient distagsApi, string logoutValue)
+    private Task PerformLogout(DistagsApiClient distagsApi, string logoutValue, CancellationToken cancellationToken = default)
     {
         return logoutValue switch
         {
-            Constants.LogoutAllQueryParameterValue => distagsApi.PostLogoutAllAsync(),
-            _ => distagsApi.PostLogoutAsync(),
+            Constants.LogoutAllQueryParameterValue => distagsApi.PostLogoutAllAsync(cancellationToken),
+            _ => distagsApi.PostLogoutAsync(cancellationToken),
         };
     }
 

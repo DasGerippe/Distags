@@ -14,11 +14,11 @@ public class LogicGroupsQueryHandler : IQueryHandler<LogicGroupsQuery, List<Logi
         _DbContext = dbContext;
     }
 
-    public async Task<List<LogicGroupDto>> HandleAsync(LogicGroupsQuery query)
+    public async Task<List<LogicGroupDto>> HandleAsync(LogicGroupsQuery query, CancellationToken cancellationToken = default)
     {
         return await _DbContext.Set<LogicGroup>()
             .SelectDto()
-            .ToListAsync()
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 }

@@ -32,7 +32,8 @@ public class RelationalFilterFactory : IRelationalFilterFactory
         return CreateFilter(nameof(NpgsqlDbFunctionsExtensions.LessThanOrEqual), tupleSelector, tuple);
     }
 
-    private static SimpleFilter<TEntity> CreateFilter<TEntity>(string methodName, Expression<Func<TEntity, ITuple>> tupleSelector, ITuple tuple)
+    private static SimpleFilter<TEntity> CreateFilter<TEntity>(
+        string methodName, Expression<Func<TEntity, ITuple>> tupleSelector, ITuple tuple)
     {
         MethodInfo method = typeof(NpgsqlDbFunctionsExtensions).GetMethod(methodName,
             [typeof(DbFunctions), typeof(ITuple), typeof(ITuple)])!;

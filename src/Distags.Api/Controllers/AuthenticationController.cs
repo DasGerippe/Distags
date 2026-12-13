@@ -61,7 +61,8 @@ public class AuthenticationController : ControllerBase
     [HttpGet("steam-callback")]
     [AllowAnonymous]
     public async Task<IActionResult> SteamCallback([FromQuery] string? returnUrl,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         AuthenticateResult result = await HttpContext.AuthenticateAsync(SteamAuthenticationDefaults.AuthenticationScheme);
         if (!result.Succeeded || result.Principal == null)
@@ -83,7 +84,7 @@ public class AuthenticationController : ControllerBase
             return Redirect(returnUrlWithTicket);
         }
 
-        string sessionToken = await CreateSessionForUserAsync(steamId, requestDispatcher);
+        string sessionToken = await CreateSessionForUserAsync(steamId, requestDispatcher, cancellationToken);
         SessionResponse sessionResponse = new SessionResponse { Token = sessionToken };
         return Ok(sessionResponse);
     }
@@ -91,13 +92,14 @@ public class AuthenticationController : ControllerBase
     [HttpPost("redeem-ticket")]
     [AllowAnonymous]
     public async Task<ActionResult<SessionResponse>> RedeemTicket(string ticket,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         long? steamId = _TicketStore.Retrieve(ticket);
         if (steamId == null)
             return BadRequest("Ticket is invalid or expired.");
 
-        string sessionToken = await CreateSessionForUserAsync(steamId.Value, requestDispatcher);
+        string sessionToken = await CreateSessionForUserAsync(steamId.Value, requestDispatcher, cancellationToken);
         SessionResponse sessionResponse = new SessionResponse { Token = sessionToken };
         return Ok(sessionResponse);
     }
@@ -112,11 +114,12 @@ public class AuthenticationController : ControllerBase
     [HttpPost("logout")]
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name)]
     public async Task<IActionResult> Logout(
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         string sessionToken = User.FindFirstValue(Constants.Claims.SessionToken)!;
         DeleteUserSessionCommand command = new DeleteUserSessionCommand { SessionToken = sessionToken };
-        DeleteUserSessionResult result = await requestDispatcher.DispatchAsync(command);
+        DeleteUserSessionResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return result switch
         {
@@ -128,11 +131,12 @@ public class AuthenticationController : ControllerBase
     [HttpPost("logout-all")]
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name)]
     public async Task<IActionResult> LogoutAll(
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         long userSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value;
         DeleteUserSessionsCommand command = new DeleteUserSessionsCommand { UserSteamId = userSteamId };
-        DeleteUserSessionsResult result = await requestDispatcher.DispatchAsync(command);
+        DeleteUserSessionsResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return result switch
         {
@@ -141,16 +145,17 @@ public class AuthenticationController : ControllerBase
         };
     }
 
-    private async Task<string> CreateSessionForUserAsync(long steamId, IRequestDispatcher requestDispatcher)
+    private async Task<string> CreateSessionForUserAsync(
+        long steamId, IRequestDispatcher requestDispatcher, CancellationToken cancellationToken = default)
     {
-        PlayerSummary? playerSummary = await TryGetPlayerSummary(steamId);
+        PlayerSummary? playerSummary = await TryGetPlayerSummary(steamId, cancellationToken);
         CreateOrUpdateUserCommand createOrUpdateUserCommand = new CreateOrUpdateUserCommand
         {
             SteamId = steamId,
             SteamName = playerSummary?.PersonaName,
             SteamAvatarHash = playerSummary?.AvatarHash,
         };
-        await requestDispatcher.DispatchAsync(createOrUpdateUserCommand);
+        await requestDispatcher.DispatchAsync(createOrUpdateUserCommand, cancellationToken);
 
         string sessionToken = _TokenGenerator.GenerateToken(32);
         CreateUserSessionCommand createUserSessionCommand = new CreateUserSessionCommand
@@ -158,7 +163,7 @@ public class AuthenticationController : ControllerBase
             UserSteamId = steamId,
             SessionToken = sessionToken,
         };
-        CreateUserSessionResult result = await requestDispatcher.DispatchAsync(createUserSessionCommand);
+        CreateUserSessionResult result = await requestDispatcher.DispatchAsync(createUserSessionCommand, cancellationToken);
 
         if (result is UnknownUserError error)
             throw new UnreachableException($"User {error.SteamId} was not found right after it was created or updated.");
@@ -166,7 +171,7 @@ public class AuthenticationController : ControllerBase
         return sessionToken;
     }
 
-    private async Task<PlayerSummary?> TryGetPlayerSummary(long steamId)
+    private async Task<PlayerSummary?> TryGetPlayerSummary(long steamId, CancellationToken cancellationToken = default)
     {
         try
         {
@@ -177,12 +182,12 @@ public class AuthenticationController : ControllerBase
             };
 
             await using IAsyncEnumerator<PlayerSummary> playerEnumerator =
-                _SteamUser.GetPlayerSummariesAsync(parameters).GetAsyncEnumerator();
+                _SteamUser.GetPlayerSummariesAsync(parameters, cancellationToken).GetAsyncEnumerator();
 
             await playerEnumerator.MoveNextAsync();
             return playerEnumerator.Current;
         }
-        catch (Exception ex)
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
         {
             _Logger.LogWarning(ex, "An error occurred while trying to get user data from Steam.");
             return null;

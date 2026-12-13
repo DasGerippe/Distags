@@ -11,8 +11,8 @@ public class SetLastCreatorRefreshDateCommandHandler : ICommandHandler<SetLastCr
         _LastCreatorRefreshDateManager = lastCreatorRefreshDateManager;
     }
 
-    public async Task HandleAsync(SetLastCreatorRefreshDateCommand command)
+    public async Task HandleAsync(SetLastCreatorRefreshDateCommand command, CancellationToken cancellationToken = default)
     {
-        await _LastCreatorRefreshDateManager.SetSettingValueAsync(command.LastCreatorRefreshDate).ConfigureAwait(false);
+        await _LastCreatorRefreshDateManager.SetSettingValueAsync(command.LastCreatorRefreshDate, cancellationToken).ConfigureAwait(false);
     }
 }

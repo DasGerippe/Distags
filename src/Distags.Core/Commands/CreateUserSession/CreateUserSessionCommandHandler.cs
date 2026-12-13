@@ -13,11 +13,11 @@ public class CreateUserSessionCommandHandler : ICommandHandler<CreateUserSession
         _DbContext = dbContext;
     }
 
-    public async Task<CreateUserSessionResult> HandleAsync(CreateUserSessionCommand command)
+    public async Task<CreateUserSessionResult> HandleAsync(CreateUserSessionCommand command, CancellationToken cancellationToken = default)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.UserSteamId)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (user == null)
@@ -31,7 +31,7 @@ public class CreateUserSessionCommandHandler : ICommandHandler<CreateUserSession
         };
 
         _DbContext.Add(userSession);
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Success.Instance;
     }

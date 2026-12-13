@@ -13,11 +13,12 @@ namespace Distags.Api.Controllers;
 public class ConfigurationController : ControllerBase
 {
     public async Task<ActionResult<ConfigurationResponse>> GetConfiguration(
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         ConfigurationResponse configuration = new ConfigurationResponse
         {
-            MaintenanceActive = await requestDispatcher.DispatchAsync(new MaintenanceQuery()),
+            MaintenanceActive = await requestDispatcher.DispatchAsync(new MaintenanceQuery(), cancellationToken),
         };
 
         return Ok(configuration);
@@ -27,7 +28,8 @@ public class ConfigurationController : ControllerBase
     [Authorize(Roles = UserRoles.Administrator)]
     public async Task<IActionResult> PatchConfiguration(
         [FromBody] PatchConfigurationRequest apiSettings,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         if (apiSettings.MaintenanceActive != null)
         {
@@ -35,7 +37,7 @@ public class ConfigurationController : ControllerBase
             {
                 MaintenanceActive = apiSettings.MaintenanceActive.Value,
             };
-            await requestDispatcher.DispatchAsync(command);
+            await requestDispatcher.DispatchAsync(command, cancellationToken);
         }
 
         return NoContent();

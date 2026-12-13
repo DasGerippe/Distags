@@ -30,9 +30,10 @@ public abstract class ApiResourceProvider<TResource> where TResource : class
             LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
-    public async Task<TResource> GetResourceAsync()
+    public async Task<TResource> GetResourceAsync(CancellationToken cancellationToken = default)
     {
-        await _InitializationTask.Value;
+        // The shared initialization is not bound to a single caller's token; callers only stop waiting for it.
+        await _InitializationTask.Value.WaitAsync(cancellationToken);
         return _Resource!;
     }
 }

@@ -26,32 +26,34 @@ public class CurrentUserService
 
     public event Action? UserChanged;
 
-    public Task EnsureInitializedAsync()
+    public Task EnsureInitializedAsync(CancellationToken cancellationToken = default)
     {
         if (IsInitialized)
             return Task.CompletedTask;
 
-        return _InitializationTask ??= LoadUserAsync();
+        // The shared initialization is not bound to a single caller's token; callers only stop waiting for it.
+        _InitializationTask ??= LoadUserAsync(CancellationToken.None);
+        return _InitializationTask.WaitAsync(cancellationToken);
     }
 
-    public async Task RefreshAsync()
+    public async Task RefreshAsync(CancellationToken cancellationToken = default)
     {
-        await LoadUserAsync();
+        await LoadUserAsync(cancellationToken);
         UserChanged?.Invoke();
     }
 
-    public async Task<ApiResult> PatchSettingsAsync(PatchUserSettingsRequest request)
+    public async Task<ApiResult> PatchSettingsAsync(PatchUserSettingsRequest request, CancellationToken cancellationToken = default)
     {
-        ApiResult apiResult = await _DistagsApi.PatchUserSettingsAsync(request);
+        ApiResult apiResult = await _DistagsApi.PatchUserSettingsAsync(request, cancellationToken);
         if (apiResult.IsSuccess)
-            await RefreshAsync();
+            await RefreshAsync(cancellationToken);
 
         return apiResult;
     }
 
-    private async Task LoadUserAsync()
+    private async Task LoadUserAsync(CancellationToken cancellationToken = default)
     {
-        ApiResult<UserResponse> apiResult = await _DistagsApi.GetMeAsync();
+        ApiResult<UserResponse> apiResult = await _DistagsApi.GetMeAsync(cancellationToken);
         User = apiResult.Value;
         IsInitialized = true;
     }

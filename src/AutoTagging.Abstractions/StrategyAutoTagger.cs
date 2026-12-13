@@ -20,12 +20,12 @@ public abstract class StrategyAutoTagger : BaseAutoTagger
             {
                 await taggingStrategy.ExecuteAsync(cancellationToken).ConfigureAwait(false);
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogError(ex, "An error occurred while executing '{taggingStrategy}'.", taggingStrategy.GetType().Name);
             }
         }
 
-        await lastRunUpdater.UpdateLastRunAsync().ConfigureAwait(false);
+        await lastRunUpdater.UpdateLastRunAsync(cancellationToken).ConfigureAwait(false);
     }
 }

@@ -36,13 +36,13 @@ public class SessionAuthenticationHandler : AuthenticationHandler<Authentication
             return AuthenticateResult.Fail("Invalid session token.");
 
         UserBySessionTokenQuery query = new UserBySessionTokenQuery { SessionToken = sessionToken };
-        UserDto? user = await _RequestDispatcher.DispatchAsync(query);
+        UserDto? user = await _RequestDispatcher.DispatchAsync(query, Context.RequestAborted);
 
         if (user == null)
             return AuthenticateResult.Fail("Invalid session token.");
 
         UpdateUserSessionLastSeenCommand command = new UpdateUserSessionLastSeenCommand { SessionToken = sessionToken };
-        await _RequestDispatcher.DispatchAsync(command);
+        await _RequestDispatcher.DispatchAsync(command, Context.RequestAborted);
 
         bool userCanContribute = user.AcceptsGuidelines && !user.IsBanned;
         if (userCanContribute)

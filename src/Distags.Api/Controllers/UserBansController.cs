@@ -21,9 +21,10 @@ public class UserBansController : ControllerBase
     [HttpGet]
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name, Roles = UserRoles.Moderator)]
     public async Task<ActionResult<List<UserBanResponse>>> GetUserBans(
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
-        List<UserBanDto> userBanDtos = await requestDispatcher.DispatchAsync(new UserBansQuery());
+        List<UserBanDto> userBanDtos = await requestDispatcher.DispatchAsync(new UserBansQuery(), cancellationToken);
         List<UserBanResponse> userBanResponses = userBanDtos
             .Select(UserBanMapper.Map)
             .ToList();
@@ -34,10 +35,11 @@ public class UserBansController : ControllerBase
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name, Roles = UserRoles.Moderator)]
     public async Task<ActionResult<UserBanResponse>> GetUserBan(
         long steamId,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         UserBanBySteamIdQuery query = new UserBanBySteamIdQuery { SteamId = steamId };
-        UserBanDto? userBanDto = await requestDispatcher.DispatchAsync(query);
+        UserBanDto? userBanDto = await requestDispatcher.DispatchAsync(query, cancellationToken);
 
         if (userBanDto == null)
             return DistagsProblemResults.UserBanNotFound(steamId);
@@ -50,7 +52,8 @@ public class UserBansController : ControllerBase
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name, Roles = UserRoles.Moderator)]
     public async Task<IActionResult> PostUserBan(
         [FromBody] CreateUserBanRequest userBanDto,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         BanSteamIdCommand command = new BanSteamIdCommand
         {
@@ -58,7 +61,7 @@ public class UserBansController : ControllerBase
             BannerSteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value,
             Reason = userBanDto.Reason,
         };
-        BanSteamIdResult result = await requestDispatcher.DispatchAsync(command);
+        BanSteamIdResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return result switch
         {
@@ -73,10 +76,11 @@ public class UserBansController : ControllerBase
     [HttpDelete("{steamId:long}")]
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name, Roles = UserRoles.Moderator)]
     public async Task<IActionResult> DeleteUserBan(long steamId,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         UnbanSteamIdCommand command = new UnbanSteamIdCommand { SteamId = steamId };
-        UnbanSteamIdResult result = await requestDispatcher.DispatchAsync(command);
+        UnbanSteamIdResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return result switch
         {

@@ -15,7 +15,7 @@ public class RevertContributionsCommandHandler : ICommandHandler<RevertContribut
         _ContributionReplayer = contributionReplayer;
     }
 
-    public async Task HandleAsync(RevertContributionsCommand command)
+    public async Task HandleAsync(RevertContributionsCommand command, CancellationToken cancellationToken = default)
     {
         DateTimeOffset revertStartDate = command.RevertStartDate ?? DateTimeOffset.MinValue;
         if (revertStartDate.Offset != TimeSpan.Zero)
@@ -26,7 +26,7 @@ public class RevertContributionsCommandHandler : ICommandHandler<RevertContribut
                 !contribution.IsReverted &&
                 contribution.User!.SteamId == command.UserSteamId &&
                 contribution.ContributedOn >= revertStartDate)
-            .ToListAsync()
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (contributionsToRevert.Count == 0)
@@ -36,19 +36,20 @@ public class RevertContributionsCommandHandler : ICommandHandler<RevertContribut
         {
             contribution.IsReverted = true;
         }
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         IEnumerable<long> levelIdsToReplay = contributionsToRevert.Select(contribution => contribution.LevelId).Distinct();
-        await ReplayContributionsAsync(levelIdsToReplay).ConfigureAwait(false);
+        // The contributions are already saved as reverted, so the replay must not be cancelled halfway.
+        await ReplayContributionsAsync(levelIdsToReplay, CancellationToken.None).ConfigureAwait(false);
     }
 
-    private async Task ReplayContributionsAsync(IEnumerable<long> levelIds)
+    private async Task ReplayContributionsAsync(IEnumerable<long> levelIds, CancellationToken cancellationToken = default)
     {
         foreach (long levelId in levelIds)
         {
             try
             {
-                await _ContributionReplayer.ReplayContributionsAsync(levelId).ConfigureAwait(false);
+                await _ContributionReplayer.ReplayContributionsAsync(levelId, cancellationToken).ConfigureAwait(false);
             }
             catch
             {

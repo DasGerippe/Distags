@@ -24,7 +24,7 @@ public class TagChanger
         _Logger = logger;
     }
 
-    public async Task ApplyTagDeltaAsync(LevelDto level, TagDelta tagDelta)
+    public async Task ApplyTagDeltaAsync(LevelDto level, TagDelta tagDelta, CancellationToken cancellationToken = default)
     {
         if (tagDelta.AddTags.Count == 0 && tagDelta.RemoveTags.Count == 0)
             return;
@@ -38,16 +38,21 @@ public class TagChanger
 
         foreach (string tagToAdd in tagDelta.AddTags)
         {
-            await ApplyTagChangeAsync(requestDispatcher, level, tagToAdd, TagChangeAction.Add).ConfigureAwait(false);
+            await ApplyTagChangeAsync(requestDispatcher, level, tagToAdd, TagChangeAction.Add, cancellationToken).ConfigureAwait(false);
         }
 
         foreach (string tagToRemove in tagDelta.RemoveTags)
         {
-            await ApplyTagChangeAsync(requestDispatcher, level, tagToRemove, TagChangeAction.Remove).ConfigureAwait(false);
+            await ApplyTagChangeAsync(requestDispatcher, level, tagToRemove, TagChangeAction.Remove, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private Task ApplyTagChangeAsync(IRequestDispatcher requestDispatcher, LevelDto level, string tagName, TagChangeAction changeAction)
+    private Task ApplyTagChangeAsync(
+        IRequestDispatcher requestDispatcher,
+        LevelDto level,
+        string tagName,
+        TagChangeAction changeAction,
+        CancellationToken cancellationToken = default)
     {
         ChangeLevelTagCommand command = new ChangeLevelTagCommand
         {
@@ -57,22 +62,23 @@ public class TagChanger
             Action = changeAction,
         };
 
-        return TryChangeLevelTagAsync(requestDispatcher, command);
+        return TryChangeLevelTagAsync(requestDispatcher, command, cancellationToken);
     }
 
-    public async Task TryChangeLevelTagAsync(ChangeLevelTagCommand changeLevelTagCommand)
+    public async Task TryChangeLevelTagAsync(ChangeLevelTagCommand changeLevelTagCommand, CancellationToken cancellationToken = default)
     {
         AsyncServiceScope scope = _ScopeFactory.CreateAsyncScope();
         await using ConfiguredAsyncDisposable configuredScope = scope.ConfigureAwait(false);
 
         IRequestDispatcher requestDispatcher = scope.ServiceProvider.GetRequiredService<IRequestDispatcher>();
 
-        await TryChangeLevelTagAsync(requestDispatcher, changeLevelTagCommand).ConfigureAwait(false);
+        await TryChangeLevelTagAsync(requestDispatcher, changeLevelTagCommand, cancellationToken).ConfigureAwait(false);
     }
 
-    private async Task TryChangeLevelTagAsync(IRequestDispatcher requestDispatcher, ChangeLevelTagCommand changeLevelTagCommand)
+    private async Task TryChangeLevelTagAsync(
+        IRequestDispatcher requestDispatcher, ChangeLevelTagCommand changeLevelTagCommand, CancellationToken cancellationToken = default)
     {
-        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(changeLevelTagCommand).ConfigureAwait(false);
+        ChangeLevelTagResult result = await requestDispatcher.DispatchAsync(changeLevelTagCommand, cancellationToken).ConfigureAwait(false);
 
         switch (result)
         {

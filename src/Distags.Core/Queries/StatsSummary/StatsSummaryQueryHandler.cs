@@ -13,52 +13,52 @@ public class StatsSummaryQueryHandler : IQueryHandler<StatsSummaryQuery, StatsSu
         _DbContext = dbContext;
     }
 
-    public async Task<StatsSummaryDto> HandleAsync(StatsSummaryQuery query)
+    public async Task<StatsSummaryDto> HandleAsync(StatsSummaryQuery query, CancellationToken cancellationToken = default)
     {
         StatsSummaryDto statsSummary = new StatsSummaryDto
         {
-            LevelTagCount = await GetLevelTagCount().ConfigureAwait(false),
-            LevelCount = await _DbContext.Set<Level>().CountAsync().ConfigureAwait(false),
-            UserContributionCount = await GetUserContributionCount().ConfigureAwait(false),
-            ContributingUserCount = await GetContributingUserCount().ConfigureAwait(false),
-            AutoTaggerContributionCount = await GetAutoTaggerContributionCount().ConfigureAwait(false),
-            ContributingAutoTaggerCount = await GetContributingAutoTaggerCount().ConfigureAwait(false),
+            LevelTagCount = await GetLevelTagCount(cancellationToken).ConfigureAwait(false),
+            LevelCount = await _DbContext.Set<Level>().CountAsync(cancellationToken).ConfigureAwait(false),
+            UserContributionCount = await GetUserContributionCount(cancellationToken).ConfigureAwait(false),
+            ContributingUserCount = await GetContributingUserCount(cancellationToken).ConfigureAwait(false),
+            AutoTaggerContributionCount = await GetAutoTaggerContributionCount(cancellationToken).ConfigureAwait(false),
+            ContributingAutoTaggerCount = await GetContributingAutoTaggerCount(cancellationToken).ConfigureAwait(false),
         };
 
         return statsSummary;
     }
 
-    private Task<int> GetLevelTagCount()
+    private Task<int> GetLevelTagCount(CancellationToken cancellationToken = default)
     {
-        return _DbContext.Set<LevelTag>().CountAsync(levelTag => !levelTag.Tag.IsFallback);
+        return _DbContext.Set<LevelTag>().CountAsync(levelTag => !levelTag.Tag.IsFallback, cancellationToken);
     }
 
-    private Task<int> GetUserContributionCount()
+    private Task<int> GetUserContributionCount(CancellationToken cancellationToken = default)
     {
-        return GetActiveContributions().CountAsync(contribution => contribution.UserId != null);
+        return GetActiveContributions().CountAsync(contribution => contribution.UserId != null, cancellationToken);
     }
 
-    private Task<int> GetContributingUserCount()
+    private Task<int> GetContributingUserCount(CancellationToken cancellationToken = default)
     {
         return GetActiveContributions()
             .Where(contribution => contribution.UserId != null)
             .Select(contribution => contribution.UserId)
             .Distinct()
-            .CountAsync();
+            .CountAsync(cancellationToken);
     }
 
-    private Task<int> GetAutoTaggerContributionCount()
+    private Task<int> GetAutoTaggerContributionCount(CancellationToken cancellationToken = default)
     {
-        return GetActiveContributions().CountAsync(contribution => contribution.AutoTaggerId != null);
+        return GetActiveContributions().CountAsync(contribution => contribution.AutoTaggerId != null, cancellationToken);
     }
 
-    private Task<int> GetContributingAutoTaggerCount()
+    private Task<int> GetContributingAutoTaggerCount(CancellationToken cancellationToken = default)
     {
         return GetActiveContributions()
             .Where(contribution => contribution.AutoTaggerId != null)
             .Select(contribution => contribution.AutoTaggerId)
             .Distinct()
-            .CountAsync();
+            .CountAsync(cancellationToken);
     }
 
     private IQueryable<Contribution> GetActiveContributions()

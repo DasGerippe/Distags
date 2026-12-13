@@ -11,8 +11,8 @@ public class SetMaintenanceCommandHandler : ICommandHandler<SetMaintenanceComman
         _MaintenanceManager = maintenanceManager;
     }
 
-    public Task HandleAsync(SetMaintenanceCommand command)
+    public Task HandleAsync(SetMaintenanceCommand command, CancellationToken cancellationToken = default)
     {
-        return _MaintenanceManager.SetSettingValueAsync(command.MaintenanceActive);
+        return _MaintenanceManager.SetSettingValueAsync(command.MaintenanceActive, cancellationToken);
     }
 }

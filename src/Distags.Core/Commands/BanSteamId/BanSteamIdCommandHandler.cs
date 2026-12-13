@@ -14,23 +14,23 @@ public class BanSteamIdCommandHandler : ICommandHandler<BanSteamIdCommand, BanSt
         _DbContext = dbContext;
     }
 
-    public async Task<BanSteamIdResult> HandleAsync(BanSteamIdCommand command)
+    public async Task<BanSteamIdResult> HandleAsync(BanSteamIdCommand command, CancellationToken cancellationToken = default)
     {
         if (command.SteamId == command.BannerSteamId)
             return new CannotBanSelfError(command.SteamId);
 
-        User? banner = await GetUser(command.BannerSteamId).ConfigureAwait(false);
+        User? banner = await GetUser(command.BannerSteamId, cancellationToken).ConfigureAwait(false);
         if (banner == null)
             return new UnknownUserError(command.BannerSteamId);
 
-        User? bannedUser = await GetUser(command.SteamId).ConfigureAwait(false);
+        User? bannedUser = await GetUser(command.SteamId, cancellationToken).ConfigureAwait(false);
 
         if (bannedUser != null && !UserCanBanOtherUser(banner, bannedUser))
             return new CannotBanOtherUserError(command.BannerSteamId, command.SteamId);
 
         bool isSteamIdBanned = await _DbContext.Set<UserBan>()
             .Where(userBan => userBan.SteamId == command.SteamId)
-            .AnyAsync().ConfigureAwait(false);
+            .AnyAsync(cancellationToken).ConfigureAwait(false);
         if (isSteamIdBanned)
             return new SteamIdAlreadyBannedError(command.SteamId);
 
@@ -50,16 +50,16 @@ public class BanSteamIdCommandHandler : ICommandHandler<BanSteamIdCommand, BanSt
         }
 
         _DbContext.Add(userBan);
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Success.Instance;
     }
 
-    private Task<User?> GetUser(long steamId)
+    private Task<User?> GetUser(long steamId, CancellationToken cancellationToken = default)
     {
         return _DbContext.Set<User>()
             .Where(user => user.SteamId == steamId)
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
     }
 
     private bool UserCanBanOtherUser(User banner, User bannedUser)

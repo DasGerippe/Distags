@@ -15,7 +15,7 @@ public class LevelTagsChangedBroadcastingEventHandler : IAppEventHandler<LevelTa
         _LevelHub = levelHub;
     }
 
-    public async Task HandleAsync(LevelTagsChangedEvent appEvent)
+    public async Task HandleAsync(LevelTagsChangedEvent appEvent, CancellationToken cancellationToken = default)
     {
         string levelGroupName = appEvent.Level.Identifier.ToString();
         List<TagChangeResponse> changes = TagChangeMapper.Map(appEvent.Changes);

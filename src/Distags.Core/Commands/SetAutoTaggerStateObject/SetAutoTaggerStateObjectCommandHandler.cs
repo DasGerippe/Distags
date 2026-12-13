@@ -13,18 +13,18 @@ public class SetAutoTaggerStateObjectCommandHandler : ICommandHandler<SetAutoTag
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(SetAutoTaggerStateObjectCommand command)
+    public async Task HandleAsync(SetAutoTaggerStateObjectCommand command, CancellationToken cancellationToken = default)
     {
         AutoTaggerState? state = await _DbContext.Set<AutoTaggerState>()
             .Where(state => state.AutoTagger.Guid == command.AutoTaggerGuid && state.Key == command.StateKey)
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         if (state == null)
         {
             AutoTagger? autoTagger = await _DbContext.Set<AutoTagger>()
                 .Where(autoTagger => autoTagger.Guid == command.AutoTaggerGuid)
-                .FirstOrDefaultAsync()
+                .FirstOrDefaultAsync(cancellationToken)
                 .ConfigureAwait(false);
 
             autoTagger ??= new AutoTagger { Guid = command.AutoTaggerGuid };
@@ -42,6 +42,6 @@ public class SetAutoTaggerStateObjectCommandHandler : ICommandHandler<SetAutoTag
             ? null
             : JsonSerializer.Serialize(command.StateValue, command.StateType);
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 }

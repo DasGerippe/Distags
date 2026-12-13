@@ -20,7 +20,7 @@ public class ContributionsQueryHandler : IQueryHandler<ContributionsQuery, Contr
         _ContributionFilterFactory = contributionFilterFactory;
     }
 
-    public async Task<ContributionsPage> HandleAsync(ContributionsQuery query)
+    public async Task<ContributionsPage> HandleAsync(ContributionsQuery query, CancellationToken cancellationToken = default)
     {
         IQueryable<Contribution> contributions = _DbContext.Set<Contribution>()
             .Where(contribution => !contribution.IsReverted && contribution.Changes.Any());
@@ -38,7 +38,7 @@ public class ContributionsQueryHandler : IQueryHandler<ContributionsQuery, Contr
         List<ContributionDto> contributionDtos = await (query.IgnoreAnonymity
             ? contributions.SelectDto()
             : contributions.SelectAnonymizedDto())
-            .ToListAsync().ConfigureAwait(false);
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
 
         ContributionsPage contributionsPage = new ContributionsPage
         {

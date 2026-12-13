@@ -14,12 +14,12 @@ public class UserBansQueryHandler : IQueryHandler<UserBansQuery, List<UserBanDto
         _DbContext = dbContext;
     }
 
-    public async Task<List<UserBanDto>> HandleAsync(UserBansQuery query)
+    public async Task<List<UserBanDto>> HandleAsync(UserBansQuery query, CancellationToken cancellationToken = default)
     {
         return await _DbContext.Set<UserBan>()
             .OrderByDescending(userBan => userBan.BannedOn)
             .SelectDto()
-            .ToListAsync()
+            .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
     }
 }

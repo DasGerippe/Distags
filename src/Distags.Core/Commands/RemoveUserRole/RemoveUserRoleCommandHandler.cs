@@ -13,17 +13,17 @@ public class RemoveUserRoleCommandHandler : ICommandHandler<RemoveUserRoleComman
         _DbContext = dbContext;
     }
 
-    public async Task<RemoveUserRoleResult> HandleAsync(RemoveUserRoleCommand command)
+    public async Task<RemoveUserRoleResult> HandleAsync(RemoveUserRoleCommand command, CancellationToken cancellationToken = default)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.UserSteamId)
-            .FirstOrDefaultAsync().ConfigureAwait(false);
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (user == null)
             return new UnknownUserError(command.UserSteamId);
 
         user.Roles.Remove(command.Role);
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Success.Instance;
     }

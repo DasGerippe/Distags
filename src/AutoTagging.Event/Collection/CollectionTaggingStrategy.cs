@@ -44,7 +44,7 @@ public class CollectionTaggingStrategy : ITaggingStrategy
     {
         _Logger.LogDebug("Executing {strategy}...", nameof(CollectionTaggingStrategy));
 
-        CollectionTaggingState state = await _StateStore.GetStateAsync<CollectionTaggingState>(StateKey).ConfigureAwait(false);
+        CollectionTaggingState state = await _StateStore.GetStateAsync<CollectionTaggingState>(StateKey, cancellationToken).ConfigureAwait(false);
 
         List<EventCollection> eventCollections = await GetEventCollectionsForTagging(state, cancellationToken).ConfigureAwait(false);
         if (eventCollections.Count == 0)
@@ -68,14 +68,14 @@ public class CollectionTaggingStrategy : ITaggingStrategy
                     continue;
                 }
 
-                await TagEventCollectionLevels(eventCollection, collectionDetail).ConfigureAwait(false);
+                await TagEventCollectionLevels(eventCollection, collectionDetail, cancellationToken).ConfigureAwait(false);
 
                 state.CollectionDates[eventCollection.CollectionFileId] = eventCollection.CollectionUpdatedOn;
             }
         }
         finally
         {
-            await _StateStore.SetStateAsync(StateKey, state).ConfigureAwait(false);
+            await _StateStore.SetStateAsync(StateKey, state, CancellationToken.None).ConfigureAwait(false);
         }
     }
 
@@ -84,7 +84,7 @@ public class CollectionTaggingStrategy : ITaggingStrategy
     {
         _Logger.LogDebug("Determining event collections that need re-tagging...");
 
-        List<TagDto> tags = await _RequestDispatcher.DispatchAsync(new TagsQuery()).ConfigureAwait(false);
+        List<TagDto> tags = await _RequestDispatcher.DispatchAsync(new TagsQuery(), cancellationToken).ConfigureAwait(false);
         HashSet<string> existingTagNames = tags.Select(tag => tag.Name).ToHashSet();
 
         List<EventCollection> eventCollectionsForTagging = await _EventCollectionScraper
@@ -100,11 +100,12 @@ public class CollectionTaggingStrategy : ITaggingStrategy
         return eventCollectionsForTagging;
     }
 
-    private async Task TagEventCollectionLevels(EventCollection eventCollection, CollectionDetail collectionDetail)
+    private async Task TagEventCollectionLevels(
+        EventCollection eventCollection, CollectionDetail collectionDetail, CancellationToken cancellationToken = default)
     {
         _Logger.LogDebug("Tagging levels of event collection {collection}...", eventCollection.CollectionFileId);
 
-        HashSet<string> eventLevels = await GetEventLevelsAsync(eventCollection.EventTagName).ConfigureAwait(false);
+        HashSet<string> eventLevels = await GetEventLevelsAsync(eventCollection.EventTagName, cancellationToken).ConfigureAwait(false);
 
         List<string> untaggedLevelWorkshopIds = collectionDetail.Items
             .Select(collectionItem => collectionItem.PublishedFileId)
@@ -120,11 +121,11 @@ public class CollectionTaggingStrategy : ITaggingStrategy
                 Action = TagChangeAction.Add,
                 AutoTaggerGuid = _AutoTaggerInfo.Guid,
             };
-            await _TagChanger.TryChangeLevelTagAsync(command).ConfigureAwait(false);
+            await _TagChanger.TryChangeLevelTagAsync(command, cancellationToken).ConfigureAwait(false);
         }
     }
 
-    private async Task<HashSet<string>> GetEventLevelsAsync(string eventTagName)
+    private async Task<HashSet<string>> GetEventLevelsAsync(string eventTagName, CancellationToken cancellationToken = default)
     {
         AutoTaggerLevelsQuery eventLevelsQuery = new AutoTaggerLevelsQuery
         {
@@ -135,7 +136,7 @@ public class CollectionTaggingStrategy : ITaggingStrategy
             },
         };
 
-        List<LevelDto> levels = await _RequestDispatcher.DispatchAsync(eventLevelsQuery).ConfigureAwait(false);
+        List<LevelDto> levels = await _RequestDispatcher.DispatchAsync(eventLevelsQuery, cancellationToken).ConfigureAwait(false);
         HashSet<string> eventLevels = levels
             .OfType<WorkshopLevelDto>()
             .Select(level => level.WorkshopId.ToString())

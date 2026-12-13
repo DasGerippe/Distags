@@ -31,9 +31,9 @@ public class SessionCleanupService : BackgroundService
             {
                 try
                 {
-                    await DeleteDeprecatedSessionsAsync();
+                    await DeleteDeprecatedSessionsAsync(stoppingToken);
                 }
-                catch (Exception ex) when (ex is not TaskCanceledException)
+                catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     _Logger.LogError(ex, "An error occurred during session cleanup.");
                 }
@@ -47,7 +47,7 @@ public class SessionCleanupService : BackgroundService
         }
     }
 
-    private async Task DeleteDeprecatedSessionsAsync()
+    private async Task DeleteDeprecatedSessionsAsync(CancellationToken cancellationToken = default)
     {
         using IServiceScope scope = _ScopeFactory.CreateScope();
         IRequestDispatcher requestDispatcher = scope.ServiceProvider.GetRequiredService<IRequestDispatcher>();
@@ -56,6 +56,6 @@ public class SessionCleanupService : BackgroundService
         {
             SessionExpirationDelay = _SessionExpirationDelay,
         };
-        await requestDispatcher.DispatchAsync(command);
+        await requestDispatcher.DispatchAsync(command, cancellationToken);
     }
 }

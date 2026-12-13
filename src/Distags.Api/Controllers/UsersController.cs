@@ -22,13 +22,14 @@ public class UsersController : ControllerBase
     [HttpGet("me")]
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name)]
     public async Task<ActionResult<UserResponse>> GetMe(
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         UserBySteamIdQuery query = new UserBySteamIdQuery
         {
             SteamId = User.FindFirstValue<long>(Constants.Claims.SteamId)!.Value,
         };
-        UserDto? userDto = await requestDispatcher.DispatchAsync(query);
+        UserDto? userDto = await requestDispatcher.DispatchAsync(query, cancellationToken);
         if (userDto == null)
             return Unauthorized();
 
@@ -40,7 +41,8 @@ public class UsersController : ControllerBase
     [Authorize(AuthenticationSchemes = Constants.Authentication.SessionTokenScheme.Name)]
     public async Task<IActionResult> PatchSettings(
         [FromBody] PatchUserSettingsRequest request,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         UpdateUserSettingsCommand command = new UpdateUserSettingsCommand
         {
@@ -49,7 +51,7 @@ public class UsersController : ControllerBase
             IsAnonymous = request.IsAnonymous?.Value ?? default(UpdateValue<bool>),
         };
 
-        UpdateUserSettingsResult result = await requestDispatcher.DispatchAsync(command);
+        UpdateUserSettingsResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return result switch
         {
@@ -62,10 +64,11 @@ public class UsersController : ControllerBase
     [Authorize(Roles = UserRoles.Administrator)]
     public async Task<ActionResult<UserResponse>> GetUser(
         long userSteamId,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         UserBySteamIdQuery query = new UserBySteamIdQuery { SteamId = userSteamId };
-        UserDto? userDto = await requestDispatcher.DispatchAsync(query);
+        UserDto? userDto = await requestDispatcher.DispatchAsync(query, cancellationToken);
         if (userDto == null)
             return DistagsProblemResults.UserNotFound(userSteamId);
 
@@ -78,14 +81,15 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> AddUserRole(
         long userSteamId,
         string role,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         AddUserRoleCommand command = new AddUserRoleCommand
         {
             UserSteamId = userSteamId,
             Role = role,
         };
-        AddUserRoleResult result = await requestDispatcher.DispatchAsync(command);
+        AddUserRoleResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return result switch
         {
@@ -99,14 +103,15 @@ public class UsersController : ControllerBase
     public async Task<IActionResult> RemoveUserRole(
         long userSteamId,
         string role,
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
         RemoveUserRoleCommand command = new RemoveUserRoleCommand
         {
             UserSteamId = userSteamId,
             Role = role,
         };
-        RemoveUserRoleResult result = await requestDispatcher.DispatchAsync(command);
+        RemoveUserRoleResult result = await requestDispatcher.DispatchAsync(command, cancellationToken);
 
         return result switch
         {

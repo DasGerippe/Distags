@@ -12,12 +12,12 @@ public class ImportCreatorsCommandHandler : ICommandHandler<ImportCreatorsComman
         _DbContext = dbContext;
     }
 
-    public async Task HandleAsync(ImportCreatorsCommand command)
+    public async Task HandleAsync(ImportCreatorsCommand command, CancellationToken cancellationToken = default)
     {
         IEnumerable<long> scrapedCreatorIds = command.ScrapedCreators.Select(scrapedCreator => scrapedCreator.Id);
         Dictionary<long, Creator> existingCreators = await _DbContext.Set<Creator>()
             .Where(creator => scrapedCreatorIds.Contains(creator.Id))
-            .ToDictionaryAsync(creator => creator.Id)
+            .ToDictionaryAsync(creator => creator.Id, cancellationToken)
             .ConfigureAwait(false);
 
         foreach (ScrapedCreator scrapedCreator in command.ScrapedCreators)
@@ -30,7 +30,7 @@ public class ImportCreatorsCommandHandler : ICommandHandler<ImportCreatorsComman
             SetCreatorProperties(creator, scrapedCreator);
         }
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private void SetCreatorProperties(Creator creator, ScrapedCreator scrapedCreator)

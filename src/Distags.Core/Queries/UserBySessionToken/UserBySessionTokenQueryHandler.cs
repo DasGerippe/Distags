@@ -14,7 +14,7 @@ public class UserBySessionTokenQueryHandler : IQueryHandler<UserBySessionTokenQu
         _DbContext = dbContext;
     }
 
-    public async Task<UserDto?> HandleAsync(UserBySessionTokenQuery query)
+    public async Task<UserDto?> HandleAsync(UserBySessionTokenQuery query, CancellationToken cancellationToken = default)
     {
         UserDto? userDto = await _DbContext.Set<UserSession>()
             .Where(userSession =>
@@ -22,7 +22,7 @@ public class UserBySessionTokenQueryHandler : IQueryHandler<UserBySessionTokenQu
                 userSession.User.SteamId != null)
             .Select(userSession => userSession.User)
             .SelectDto()
-            .FirstOrDefaultAsync()
+            .FirstOrDefaultAsync(cancellationToken)
             .ConfigureAwait(false);
 
         return userDto;

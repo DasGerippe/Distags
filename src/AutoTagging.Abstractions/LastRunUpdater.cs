@@ -14,13 +14,13 @@ public class LastRunUpdater
         _RequestDispatcher = requestDispatcher;
     }
 
-    public Task UpdateLastRunAsync()
+    public Task UpdateLastRunAsync(CancellationToken cancellationToken = default)
     {
         CreateOrUpdateAutoTaggerCommand command = new CreateOrUpdateAutoTaggerCommand
         {
             Guid = _AutoTaggerInfo.Guid,
             LastRunOn = DateTimeOffset.UtcNow,
         };
-        return _RequestDispatcher.DispatchAsync(command);
+        return _RequestDispatcher.DispatchAsync(command, cancellationToken);
     }
 }

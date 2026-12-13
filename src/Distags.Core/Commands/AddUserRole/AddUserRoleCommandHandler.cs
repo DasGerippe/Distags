@@ -13,18 +13,18 @@ public class AddUserRoleCommandHandler : ICommandHandler<AddUserRoleCommand, Add
         _DbContext = dbContext;
     }
 
-    public async Task<AddUserRoleResult> HandleAsync(AddUserRoleCommand command)
+    public async Task<AddUserRoleResult> HandleAsync(AddUserRoleCommand command, CancellationToken cancellationToken = default)
     {
         User? user = await _DbContext.Set<User>()
             .Where(user => user.SteamId == command.UserSteamId)
-            .FirstOrDefaultAsync().ConfigureAwait(false);
+            .FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
         if (user == null)
             return new UnknownUserError(command.UserSteamId);
 
         if (!user.Roles.Contains(command.Role))
             user.Roles.Add(command.Role);
 
-        await _DbContext.SaveChangesAsync().ConfigureAwait(false);
+        await _DbContext.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
 
         return Success.Instance;
     }

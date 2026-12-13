@@ -15,9 +15,10 @@ public class DisplayGroupsController : ControllerBase
     [HttpGet]
     [AllowAnonymous]
     public async Task<ActionResult<List<DisplayGroupResponse>>> GetDisplayGroupsAsync(
-        [FromServices] IRequestDispatcher requestDispatcher)
+        [FromServices] IRequestDispatcher requestDispatcher,
+        CancellationToken cancellationToken = default)
     {
-        List<DisplayGroupDto> displayGroupDtos = await requestDispatcher.DispatchAsync(new DisplayGroupsQuery());
+        List<DisplayGroupDto> displayGroupDtos = await requestDispatcher.DispatchAsync(new DisplayGroupsQuery(), cancellationToken);
         List<DisplayGroupResponse> displayGroupResponses = displayGroupDtos
             .Select(DisplayGroupMapper.Map)
             .ToList();

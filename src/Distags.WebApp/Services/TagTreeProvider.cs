@@ -22,8 +22,8 @@ public class TagTreeProvider
 
     private async Task InitializeAsync()
     {
-        Task<List<DisplayGroupResponse>> displayGroupsTask = _DisplayGroupProvider.GetResourceAsync();
-        Task<List<TagResponse>> tagsTask = _TagProvider.GetResourceAsync();
+        Task<List<DisplayGroupResponse>> displayGroupsTask = _DisplayGroupProvider.GetResourceAsync(CancellationToken.None);
+        Task<List<TagResponse>> tagsTask = _TagProvider.GetResourceAsync(CancellationToken.None);
 
         List<DisplayGroupResponse> displayGroups = await displayGroupsTask.ConfigureAwait(false);
         List<TagResponse> tags = await tagsTask.ConfigureAwait(false);
@@ -35,9 +35,9 @@ public class TagTreeProvider
             .ToList();
     }
 
-    public async Task<IReadOnlyCollection<DisplayGroupWithTags>> GetTagTreeAsync()
+    public async Task<IReadOnlyCollection<DisplayGroupWithTags>> GetTagTreeAsync(CancellationToken cancellationToken = default)
     {
-        await _InitializationTask.Value;
+        await _InitializationTask.Value.WaitAsync(cancellationToken);
         return _TagTree!;
     }
 }

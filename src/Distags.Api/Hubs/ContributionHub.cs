@@ -12,7 +12,7 @@ public class ContributionHub : Hub<IContributionHubClient>
     public override async Task OnConnectedAsync()
     {
         if (Context.User != null)
-            await Groups.AddToGroupAsync(Context.ConnectionId, GetGroupForUser(Context.User));
+            await Groups.AddToGroupAsync(Context.ConnectionId, GetGroupForUser(Context.User), Context.ConnectionAborted);
     }
 
     public override async Task OnDisconnectedAsync(Exception? exception)
